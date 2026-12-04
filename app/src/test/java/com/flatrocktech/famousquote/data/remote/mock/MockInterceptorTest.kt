@@ -1,0 +1,54 @@
+package com.flatrocktech.famousquote.data.remote.mock
+
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class MockInterceptorTest {
+
+    private val routes = listOf(
+        MockRoute("GET", "/ping") { MockResponse(200, """{"pong":true}""") },
+        MockRoute("POST", "/ping") { MockResponse(201) },
+    )
+
+    private val client = OkHttpClient.Builder()
+        .addInterceptor(MockInterceptor(routes))
+        .build()
+
+    private fun get(path: String) = Request.Builder().url("https://$MOCK_HOST$path").build()
+
+    @Test
+    fun `matching method and path returns route response`() {
+        client.newCall(get("/ping")).execute().use {
+            assertEquals(200, it.code)
+            assertEquals("""{"pong":true}""", it.body.string())
+        }
+    }
+
+    @Test
+    fun `route matches by method`() {
+        val request = Request.Builder()
+            .url("https://$MOCK_HOST/ping")
+            .post("".toRequestBody())
+            .build()
+        client.newCall(request).execute().use { assertEquals(201, it.code) }
+    }
+
+    @Test
+    fun `query string is ignored when matching path`() {
+        client.newCall(get("/ping?limit=10&skip=0")).execute().use { assertEquals(200, it.code) }
+    }
+
+    @Test
+    fun `unknown path returns 404`() {
+        client.newCall(get("/missing")).execute().use { assertEquals(404, it.code) }
+    }
+
+    @Test
+    fun `unknown method returns 404`() {
+        val request = Request.Builder().url("https://$MOCK_HOST/ping").delete().build()
+        client.newCall(request).execute().use { assertEquals(404, it.code) }
+    }
+}

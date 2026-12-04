@@ -11,6 +11,7 @@ import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
+import okhttp3.Interceptor
 
 private const val LOG_TAG = "HttpClient"
 
@@ -19,9 +20,13 @@ val networkJson = Json {
     explicitNulls = false
 }
 
-// Builds the app HttpClient: OkHttp engine, base URL, JSON, and request logging in debug builds only
-fun createHttpClient(json: Json): HttpClient = HttpClient(OkHttp) {
+// Builds the app HttpClient: OkHttp engine with interceptors, base URL, JSON, and request logging in debug builds only
+fun createHttpClient(json: Json, interceptors: List<Interceptor>): HttpClient = HttpClient(OkHttp) {
     expectSuccess = false
+
+    engine {
+        interceptors.forEach { addInterceptor(it) }
+    }
 
     defaultRequest {
         url(BuildConfig.BASE_URL)
