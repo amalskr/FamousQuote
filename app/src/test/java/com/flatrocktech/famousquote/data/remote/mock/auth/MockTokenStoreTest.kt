@@ -176,4 +176,57 @@ class MockTokenStoreTest {
         // Assert
         assertNull(new)
     }
+
+    @Test
+    fun `refresh token lifetime is 7 days`() {
+        // Arrange
+        val expected = 7 * 24 * 60 * 60 * 1000L
+
+        // Act
+        val lifetime = REFRESH_TOKEN_LIFETIME_MS
+
+        // Assert
+        assertEquals(expected, lifetime)
+    }
+
+    @Test
+    fun `refresh token is valid just before expiry`() {
+        // Arrange
+        val tokens = store.issue(userId)
+        clock += REFRESH_TOKEN_LIFETIME_MS - 1
+
+        // Act
+        val new = store.refresh(tokens.refreshToken)
+
+        // Assert
+        assertNotNull(new)
+    }
+
+    @Test
+    fun `refresh token expires after 7 days`() {
+        // Arrange
+        val tokens = store.issue(userId)
+        clock += REFRESH_TOKEN_LIFETIME_MS
+
+        // Act
+        val new = store.refresh(tokens.refreshToken)
+
+        // Assert
+        assertNull(new)
+    }
+
+    @Test
+    fun `refresh restarts the refresh token lifetime`() {
+        // Arrange
+        val first = store.issue(userId)
+        clock += REFRESH_TOKEN_LIFETIME_MS - 1
+        val second = store.refresh(first.refreshToken)!!
+        clock += REFRESH_TOKEN_LIFETIME_MS - 1
+
+        // Act
+        val third = store.refresh(second.refreshToken)
+
+        // Assert
+        assertNotNull(third)
+    }
 }
