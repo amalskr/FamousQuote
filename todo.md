@@ -80,7 +80,7 @@
 - [ ] Login success opens Main and clears back stack
 - [ ] Logged in user skips Login on next launch (with #2 session check)
 ### Logout behaviour
-- [ ] App event bus in `domain/event` (Logout, SessionExpired, QuizRestarted, QuizCompleted)
+- [x] App event bus in `domain/event` (Logout, SessionExpired, QuizRestarted, QuizCompleted)
 - [ ] Logout clears tokens
 - [ ] Logout or failed refresh returns to Login with empty back stack
 - [ ] Login again starts clean (no old quiz, badge or snackbar)
