@@ -60,7 +60,7 @@
 - [x] `AuthRepository` interface (login, logout, isLoggedIn)
 - [x] `LoginUseCase` and `LogoutUseCase`
 ### Data
-- [ ] Secure token storage (DataStore encrypted with Android Keystore)
+- [x] Secure token storage (DataStore encrypted with Android Keystore)
 - [ ] `AuthRepositoryImpl`: call `/auth/login`, save tokens
 - [ ] Add Bearer token to requests (Ktor Auth plugin)
 - [ ] Silent token refresh, user does not notice (single refresh for parallel calls)

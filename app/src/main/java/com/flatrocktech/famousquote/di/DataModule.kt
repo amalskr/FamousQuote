@@ -1,7 +1,24 @@
 package com.flatrocktech.famousquote.di
 
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.preferencesDataStore
+import com.flatrocktech.famousquote.data.local.token.EncryptedTokenStorage
+import com.flatrocktech.famousquote.data.local.token.KeystoreTokenCipher
+import com.flatrocktech.famousquote.data.local.token.TokenCipher
+import com.flatrocktech.famousquote.data.local.token.TokenStorage
+import org.koin.android.ext.koin.androidContext
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
+
+private val Context.authDataStore: DataStore<Preferences> by preferencesDataStore(name = "auth_tokens")
+
+private val AUTH_DATA_STORE = named("authDataStore")
 
 // Network, database, storage and repository implementations
 val dataModule = module {
+    single(AUTH_DATA_STORE) { androidContext().authDataStore }
+    single<TokenCipher> { KeystoreTokenCipher() }
+    single<TokenStorage> { EncryptedTokenStorage(dataStore = get(AUTH_DATA_STORE), cipher = get()) }
 }
