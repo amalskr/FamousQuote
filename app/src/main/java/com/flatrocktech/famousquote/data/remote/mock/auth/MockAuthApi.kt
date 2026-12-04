@@ -2,6 +2,8 @@ package com.flatrocktech.famousquote.data.remote.mock.auth
 
 import com.flatrocktech.famousquote.data.remote.dto.LoginRequestDto
 import com.flatrocktech.famousquote.data.remote.dto.LoginResponseDto
+import com.flatrocktech.famousquote.data.remote.dto.RefreshRequestDto
+import com.flatrocktech.famousquote.data.remote.dto.RefreshResponseDto
 import com.flatrocktech.famousquote.data.remote.mock.MockResponse
 import com.flatrocktech.famousquote.data.remote.mock.MockRoute
 import kotlinx.serialization.json.Json
@@ -9,6 +11,7 @@ import okhttp3.Request
 import okio.Buffer
 
 private val unauthorized = MockResponse(401, """{"message":"Invalid credentials"}""")
+private val invalidRefreshToken = MockResponse(401, """{"message":"Invalid refresh token"}""")
 
 // Mock auth endpoints served by MockInterceptor
 class MockAuthApi(
@@ -18,12 +21,12 @@ class MockAuthApi(
 
     val routes: List<MockRoute> = listOf(
         MockRoute("POST", "/auth/login", ::login),
+        MockRoute("POST", "/auth/refresh", ::refresh),
     )
 
     // Valid username and password return the user and both tokens, anything else 401
     private fun login(request: Request): MockResponse {
-        val body = runCatching { json.decodeFromString<LoginRequestDto>(request.bodyText()) }
-            .getOrNull() ?: return unauthorized
+        val body = request.decode<LoginRequestDto>() ?: return unauthorized
         val user = MockUsers.find(body.username, body.password) ?: return unauthorized
         val tokens = tokenStore.issue(user.id)
 
@@ -39,9 +42,22 @@ class MockAuthApi(
         return MockResponse(200, json.encodeToString(response))
     }
 
-    private fun Request.bodyText(): String {
+    // Valid refresh token returns a new access and refresh token, anything else 401
+    private fun refresh(request: Request): MockResponse {
+        val body = request.decode<RefreshRequestDto>() ?: return invalidRefreshToken
+        val tokens = tokenStore.refresh(body.refreshToken) ?: return invalidRefreshToken
+
+        val response = RefreshResponseDto(
+            accessToken = tokens.accessToken,
+            refreshToken = tokens.refreshToken,
+        )
+        return MockResponse(200, json.encodeToString(response))
+    }
+
+    // Request body as T, null when missing or malformed
+    private inline fun <reified T> Request.decode(): T? = runCatching {
         val buffer = Buffer()
         body?.writeTo(buffer)
-        return buffer.readUtf8()
-    }
+        json.decodeFromString<T>(buffer.readUtf8())
+    }.getOrNull()
 }

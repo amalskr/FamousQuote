@@ -1,6 +1,7 @@
 package com.flatrocktech.famousquote.data.remote.mock.auth
 
 import com.flatrocktech.famousquote.data.remote.dto.LoginResponseDto
+import com.flatrocktech.famousquote.data.remote.dto.RefreshResponseDto
 import com.flatrocktech.famousquote.data.remote.mock.MOCK_HOST
 import com.flatrocktech.famousquote.data.remote.mock.MockInterceptor
 import com.flatrocktech.famousquote.data.remote.networkJson
@@ -10,6 +11,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 
@@ -17,20 +19,25 @@ class MockAuthApiTest {
 
     private data class Reply(val code: Int, val body: String)
 
-    private val tokenStore = MockTokenStore()
+    private var clock = 1_000_000L
+    private val tokenStore = MockTokenStore(now = { clock })
     private val api = MockAuthApi(tokenStore, networkJson)
 
     private val client = OkHttpClient.Builder()
         .addInterceptor(MockInterceptor(api.routes, delayMs = { 0L }, sleep = {}, shouldFail = { false }))
         .build()
 
-    private fun postLogin(body: String): Reply {
+    private fun post(path: String, body: String): Reply {
         val request = Request.Builder()
-            .url("https://$MOCK_HOST/auth/login")
+            .url("https://$MOCK_HOST$path")
             .post(body.toRequestBody("application/json".toMediaType()))
             .build()
         return client.newCall(request).execute().use { Reply(it.code, it.body.string()) }
     }
+
+    private fun postLogin(body: String): Reply = post("/auth/login", body)
+
+    private fun postRefresh(body: String): Reply = post("/auth/refresh", body)
 
     @Test
     fun `valid credentials return 200`() {
@@ -152,6 +159,99 @@ class MockAuthApiTest {
     fun `GET login is not a route`() {
         // Arrange
         val request = Request.Builder().url("https://$MOCK_HOST/auth/login").build()
+
+        // Act
+        val code = client.newCall(request).execute().use { it.code }
+
+        // Assert
+        assertEquals(404, code)
+    }
+
+    @Test
+    fun `valid refresh token returns 200`() {
+        // Arrange
+        val tokens = tokenStore.issue(MockUsers.candidate.id)
+        val body = """{"refreshToken":"${tokens.refreshToken}"}"""
+
+        // Act
+        val reply = postRefresh(body)
+
+        // Assert
+        assertEquals(200, reply.code)
+    }
+
+    @Test
+    fun `refresh returns new working tokens`() {
+        // Arrange
+        val old = tokenStore.issue(MockUsers.candidate.id)
+        clock += ACCESS_TOKEN_LIFETIME_MS
+        val body = """{"refreshToken":"${old.refreshToken}"}"""
+
+        // Act
+        val reply = postRefresh(body)
+
+        // Assert
+        val response = networkJson.decodeFromString<RefreshResponseDto>(reply.body)
+        assertNotEquals(old.accessToken, response.accessToken)
+        assertNotEquals(old.refreshToken, response.refreshToken)
+        assertEquals(MockUsers.candidate.id, tokenStore.userIdForAccessToken(response.accessToken))
+    }
+
+    @Test
+    fun `expired refresh token returns 401`() {
+        // Arrange
+        val tokens = tokenStore.issue(MockUsers.candidate.id)
+        clock += REFRESH_TOKEN_LIFETIME_MS
+        val body = """{"refreshToken":"${tokens.refreshToken}"}"""
+
+        // Act
+        val reply = postRefresh(body)
+
+        // Assert
+        assertEquals(Reply(401, """{"message":"Invalid refresh token"}"""), reply)
+    }
+
+    @Test
+    fun `access token used as refresh token returns 401`() {
+        // Arrange
+        val tokens = tokenStore.issue(MockUsers.candidate.id)
+        val body = """{"refreshToken":"${tokens.accessToken}"}"""
+
+        // Act
+        val reply = postRefresh(body)
+
+        // Assert
+        assertEquals(401, reply.code)
+    }
+
+    @Test
+    fun `unknown refresh token returns 401`() {
+        // Arrange
+        val body = """{"refreshToken":"not-a-token"}"""
+
+        // Act
+        val reply = postRefresh(body)
+
+        // Assert
+        assertEquals(401, reply.code)
+    }
+
+    @Test
+    fun `malformed refresh body returns 401`() {
+        // Arrange
+        val body = "not json"
+
+        // Act
+        val reply = postRefresh(body)
+
+        // Assert
+        assertEquals(401, reply.code)
+    }
+
+    @Test
+    fun `GET refresh is not a route`() {
+        // Arrange
+        val request = Request.Builder().url("https://$MOCK_HOST/auth/refresh").build()
 
         // Act
         val code = client.newCall(request).execute().use { it.code }
