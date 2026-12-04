@@ -2,6 +2,7 @@ package com.flatrocktech.famousquote.data.remote
 
 import com.flatrocktech.famousquote.data.local.token.AuthTokens
 import com.flatrocktech.famousquote.data.local.token.InMemoryTokenStorage
+import com.flatrocktech.famousquote.domain.event.AppEventBus
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respondOk
@@ -27,7 +28,7 @@ class BearerAuthTest {
             }
         }
         defaultRequest { url("https://mock.famousquote.app/") }
-        installBearerAuth(tokenStorage)
+        installBearerAuth(tokenStorage, AppEventBus())
     }
 
     @Test

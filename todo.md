@@ -64,7 +64,7 @@
 - [x] `AuthRepositoryImpl`: call `/auth/login`, save tokens
 - [x] Add Bearer token to requests (Ktor Auth plugin)
 - [x] Silent token refresh, user does not notice (single refresh for parallel calls)
-- [ ] Refresh fails: clear tokens and emit `SessionExpired` event
+- [x] Refresh fails: clear tokens and emit `SessionExpired` event
 ### Login screen
 - [ ] Login route in root navigation
 - [ ] Login contract and ViewModel (State, Intent, Effect)

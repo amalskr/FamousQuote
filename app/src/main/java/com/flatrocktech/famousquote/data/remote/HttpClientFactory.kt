@@ -3,6 +3,7 @@ package com.flatrocktech.famousquote.data.remote
 import android.util.Log
 import com.flatrocktech.famousquote.BuildConfig
 import com.flatrocktech.famousquote.data.local.token.TokenStorage
+import com.flatrocktech.famousquote.domain.event.AppEventBus
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -26,6 +27,7 @@ fun createHttpClient(
     json: Json,
     interceptors: List<Interceptor>,
     tokenStorage: TokenStorage,
+    eventBus: AppEventBus,
 ): HttpClient = HttpClient(OkHttp) {
     expectSuccess = false
 
@@ -41,7 +43,7 @@ fun createHttpClient(
         json(json)
     }
 
-    installBearerAuth(tokenStorage)
+    installBearerAuth(tokenStorage, eventBus)
 
     if (BuildConfig.DEBUG) {
         install(Logging) {

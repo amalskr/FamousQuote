@@ -5,6 +5,7 @@ import com.flatrocktech.famousquote.data.local.token.InMemoryTokenStorage
 import com.flatrocktech.famousquote.data.local.token.TokenStorage
 import com.flatrocktech.famousquote.data.remote.installBearerAuth
 import com.flatrocktech.famousquote.data.remote.networkJson
+import com.flatrocktech.famousquote.domain.event.AppEventBus
 import com.flatrocktech.famousquote.domain.model.DomainError
 import com.flatrocktech.famousquote.domain.model.User
 import io.ktor.client.HttpClient
@@ -56,7 +57,7 @@ class AuthRepositoryImplTest {
         }
         defaultRequest { url("https://mock.famousquote.app/") }
         install(ContentNegotiation) { json(networkJson) }
-        installBearerAuth(tokenStorage)
+        installBearerAuth(tokenStorage, AppEventBus())
     }
 
     private fun clientReturning(status: HttpStatusCode, body: String = "") = client {

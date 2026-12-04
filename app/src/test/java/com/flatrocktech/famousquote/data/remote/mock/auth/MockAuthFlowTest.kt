@@ -6,13 +6,14 @@ import com.flatrocktech.famousquote.data.remote.dto.LoginRequestDto
 import com.flatrocktech.famousquote.data.remote.dto.LoginResponseDto
 import com.flatrocktech.famousquote.data.remote.dto.RefreshRequestDto
 import com.flatrocktech.famousquote.data.remote.dto.RefreshResponseDto
+import com.flatrocktech.famousquote.data.remote.installBearerAuth
 import com.flatrocktech.famousquote.data.remote.mock.MOCK_HOST
 import com.flatrocktech.famousquote.data.remote.mock.MockInterceptor
 import com.flatrocktech.famousquote.data.remote.mock.MockResponse
 import com.flatrocktech.famousquote.data.remote.mock.MockRoute
-import com.flatrocktech.famousquote.data.remote.installBearerAuth
 import com.flatrocktech.famousquote.data.remote.networkJson
 import com.flatrocktech.famousquote.data.remote.safeApiCall
+import com.flatrocktech.famousquote.domain.event.AppEventBus
 import com.flatrocktech.famousquote.domain.model.DomainError
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -163,7 +164,7 @@ class MockAuthFlowTest {
             }
             defaultRequest { url("https://$MOCK_HOST/") }
             install(ContentNegotiation) { json(networkJson) }
-            installBearerAuth(storage)
+            installBearerAuth(storage, AppEventBus())
         }
         clock += ACCESS_TOKEN_LIFETIME_MS
 
