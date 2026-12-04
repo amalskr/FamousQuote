@@ -45,7 +45,7 @@
 - [x] Mock OkHttp interceptor added to the client, routes by method and path, 404 for unknown
 - [x] Random delay 300 to 1500 ms on every call
 - [x] About 10% of calls fail with 500
-- [ ] Debug only no connection flag (interceptor throws `IOException`), switch UI in #7
+- [x] Debug only no connection flag (interceptor throws `IOException`), switch UI in #7
 - [ ] Map HTTP status and IO exceptions to domain errors in `data` (no connection, wrong credentials, server error, unknown)
 ### Mock auth API
 - [ ] Mock user `candidate` / `quiz2026` (id, username, email, first name, last name)
