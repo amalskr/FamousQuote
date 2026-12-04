@@ -19,6 +19,9 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Only value to change when moving from the mock API to a real server
+        buildConfigField("String", "BASE_URL", "\"https://mock.famousquote.app/\"")
     }
 
     buildTypes {

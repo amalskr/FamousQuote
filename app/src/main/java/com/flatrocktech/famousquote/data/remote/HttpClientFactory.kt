@@ -5,6 +5,7 @@ import com.flatrocktech.famousquote.BuildConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
@@ -18,9 +19,13 @@ val networkJson = Json {
     explicitNulls = false
 }
 
-// Builds the app HttpClient: OkHttp engine, JSON, and request logging in debug builds only
+// Builds the app HttpClient: OkHttp engine, base URL, JSON, and request logging in debug builds only
 fun createHttpClient(json: Json): HttpClient = HttpClient(OkHttp) {
     expectSuccess = false
+
+    defaultRequest {
+        url(BuildConfig.BASE_URL)
+    }
 
     install(ContentNegotiation) {
         json(json)
