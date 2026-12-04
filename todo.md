@@ -26,7 +26,7 @@
 
 ## 2. Splash screen
 - [x] Add SplashScreen API
-- [ ] Keep splash until session check finishes
+- [x] Keep splash until session check finishes
 - [ ] Route to Login or Main based on session
 
 ## 3. Home screen with tabs and empty screens

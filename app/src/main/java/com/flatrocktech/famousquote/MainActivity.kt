@@ -12,11 +12,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.flatrocktech.famousquote.presentation.splash.SplashState
+import com.flatrocktech.famousquote.presentation.splash.SplashViewModel
 import com.flatrocktech.famousquote.presentation.theme.FamousQuoteTheme
+import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class MainActivity : ComponentActivity() {
+
+    private val splashViewModel: SplashViewModel by viewModel()
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+
+        // Keep the splash on screen until the session check finishes
+        installSplashScreen().setKeepOnScreenCondition {
+            splashViewModel.state.value is SplashState.Checking
+        }
+
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {

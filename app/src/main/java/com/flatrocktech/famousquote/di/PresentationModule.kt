@@ -1,7 +1,10 @@
 package com.flatrocktech.famousquote.di
 
+import com.flatrocktech.famousquote.presentation.splash.SplashViewModel
+import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 // ViewModels
 val presentationModule = module {
+    viewModelOf(::SplashViewModel)
 }
