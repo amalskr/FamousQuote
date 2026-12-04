@@ -6,7 +6,7 @@
 - `domain` has no HTTP knowledge (errors mapped in `data`)
 - Stack: Jetpack Compose, Navigation 3, Koin, Ktor, Room, DataStore, Coil
 - Tests: JUnit and MockK
-- Presentation layer uses MVI
+- Presentation uses simple MVI: per screen `Contract` (State, Intent, Effect only when needed), plain ViewModel with `onIntent`
 - UI always reads quotes from Room (offline first)
 - Mock API sits behind the real network stack, only base URL changes for a real server
 - Tokens stored securely
@@ -14,6 +14,7 @@
 - State survives rotation and process death
 - Independent parts react to logout and restart through events, not direct references
 - Keep commits small, one logical change each
+- Commit message prefix from branch name: `feat/splash` → `splash : <message>`
 - Never add Co-Authored-By or any AI attribution to commits
 - Ask Amal before every commit
 - Add comments only to important main functions, short and simple
@@ -27,6 +28,7 @@
 ## 2. Splash screen
 - [x] Add SplashScreen API
 - [x] Keep splash until session check finishes
+- [ ] Session check reads stored tokens (valid session = refresh token saved) (after #4 token storage)
 - [ ] Route to Login or Main based on session
 
 ## 3. Home screen with tabs and empty screens
@@ -36,65 +38,126 @@
 - [x] Add empty Settings tab
 - [x] Add empty Profile tab
 
-## 4. Mock API setup
-- [ ] Bundle 100+ quotes as JSON
-- [ ] Create mock interceptor
-- [ ] `POST /auth/login`
-- [ ] `POST /auth/refresh`
-- [ ] `GET /auth/me`
-- [ ] `GET /quotes?limit=&skip=`
-- [ ] Valid user `candidate` / `quiz2026`, others return 401
-- [ ] Access token expires after 1 minute
-- [ ] Random delay 300 to 1500 ms
-- [ ] 10% random 500 errors
-- [ ] Debug only no connection switch
+## 4. Login and session (Auth)
+### Network and mock base
+- [ ] Ktor `HttpClient` (OkHttp engine, JSON, logging in debug) in Koin
+- [ ] Base URL in `BuildConfig`, the only thing to change for a real server
+- [ ] Mock OkHttp interceptor added to the client, routes by method and path, 404 for unknown
+- [ ] Random delay 300 to 1500 ms on every call
+- [ ] About 10% of calls fail with 500
+- [ ] Debug only no connection flag (interceptor throws `IOException`), switch UI in #7
+- [ ] Map HTTP status and IO exceptions to domain errors in `data` (no connection, wrong credentials, server error, unknown)
+### Mock auth API
+- [ ] Mock user `candidate` / `quiz2026` (id, username, email, first name, last name)
+- [ ] Mock token store: issue access token (expires after 1 minute) and refresh token
+- [ ] Auth DTOs: login request/response, refresh request/response, user
+- [ ] `POST /auth/login`: valid user returns user, access token, refresh token; anything else 401
+- [ ] `POST /auth/refresh`: valid refresh token returns new access and refresh token; others 401
+- [ ] Bearer check helper: missing or expired access token returns 401
+- [ ] Mock tests: login success, wrong credentials 401, token expiry, refresh
+### Domain
+- [ ] Domain errors (no HTTP types) and `User` model
+- [ ] `AuthRepository` interface (login, logout, isLoggedIn)
+- [ ] `LoginUseCase` and `LogoutUseCase`
+### Data
+- [ ] Secure token storage (DataStore encrypted with Android Keystore)
+- [ ] `AuthRepositoryImpl`: call `/auth/login`, save tokens
+- [ ] Add Bearer token to requests (Ktor Auth plugin)
+- [ ] Silent token refresh, user does not notice (single refresh for parallel calls)
+- [ ] Refresh fails: clear tokens and emit `SessionExpired` event
+### Login screen
+- [ ] Login route in root navigation
+- [ ] Login contract and ViewModel (State, Intent, Effect)
+- [ ] Username and password fields with matching hints, password masked
+- [ ] Red (#F00) error label below each field, hidden by default
+- [ ] Validate on submit: both fields non-empty
+- [ ] Hide a field's error as soon as that field is edited
+- [ ] Save typed input in `SavedStateHandle` for process death
+- [ ] Loading state, repeated taps trigger one login
+- [ ] Error messages: no connection, wrong credentials, server error
+### Navigation and session
+- [ ] Show Login on first start
+- [ ] Login success opens Main and clears back stack
+- [ ] Logged in user skips Login on next launch (with #2 session check)
+### Logout behaviour
+- [ ] App event bus in `domain/event` (Logout, SessionExpired, QuizRestarted, QuizCompleted)
+- [ ] Logout clears tokens
+- [ ] Logout or failed refresh returns to Login with empty back stack
+- [ ] Login again starts clean (no old quiz, badge or snackbar)
+### Tests
+- [ ] Login ViewModel: validation, error hide on edit, single login
+- [ ] Login use case and error mapping
+- [ ] Token refresh: success, failure logs out, parallel calls refresh once
 
-## 5. Tab 1: Quiz
-- [ ] Sync all quotes into Room
-- [ ] Start session with 10 quotes, no repeats
-- [ ] Binary mode (Yes/No)
-- [ ] Multiple choice mode (3 options, 1 correct)
+## 5. Tab 3: Profile
+### Mock profile API
+- [ ] `GET /auth/me` with Bearer check: returns user
+- [ ] Mock test: user returned, 401 without token
+### Profile
+- [ ] `ProfileRepository` and `GetProfileUseCase`
+- [ ] Profile contract and ViewModel
+- [ ] Show username, email, first and last name with loading and error
+- [ ] `StatsRepository` (DataStore): sessions played and best score
+- [ ] Show sessions played and best score (0 until quizzes are played in #6)
+- [ ] Logout button with confirmation dialog (emits `Logout`)
+### Badge
+- [ ] Badge on Profile tab after `QuizCompleted` (event sent from #6 Quiz)
+- [ ] Clear badge when Profile tab opens, badge survives process death
+- [ ] Badge cleared on logout
+### Tests
+- [ ] Profile ViewModel: load, error, logout confirmation
+- [ ] Badge: shown after session, cleared on open
+
+## 6. Tab 1: Quiz
+### Mock quotes API
+- [ ] Bundle 100+ quotes as JSON in assets (`id`, `quote`, `author`)
+- [ ] Quotes DTOs: quote, quotes page (quotes, total, skip, limit)
+- [ ] `GET /quotes?limit=&skip=` with Bearer check: returns paged quotes
+- [ ] Mock tests: paging, 401 without token
+### Local data and sync (offline first)
+- [ ] Room: quote entity, DAO, database
+- [ ] `QuoteRepository`: download all pages from `/quotes` into Room
+- [ ] Sync after login when Room is empty, skip when already synced
+- [ ] Failed page (500, no connection) stops sync safely, Retry continues
+- [ ] First launch without connection: clear error with Retry
+- [ ] Quiz reads quotes only from Room, works fully offline after first sync
+### Quiz logic (domain)
+- [ ] Quiz models: question, answer options, session, result
+- [ ] Start session with 10 random quotes, no repeats
+- [ ] Binary mode question: quote with an author, Yes/No if author is correct
+- [ ] Multiple choice question: 3 authors, 1 correct
+- [ ] Score answers and finish after 10 questions
+### Quiz screen
+- [ ] Quiz contract and ViewModel (State, Intent, Effect)
+- [ ] Question UI for Binary mode
+- [ ] Question UI for Multiple choice mode
 - [ ] Correct and wrong answer dialogs
 - [ ] OK shows next question
 - [ ] Fast repeated taps register one answer
 - [ ] Save progress and open dialog for process death
 - [ ] Results screen with score and Start again
-- [ ] Save sessions played and best score
+- [ ] Save sessions played and best score (`StatsRepository` from #5)
+- [ ] Session complete emits `QuizCompleted` event
+### Session events
+- [ ] Quiz discards progress on `Logout` and `SessionExpired`
+- [ ] Quiz restarts on `QuizRestarted`
+### Tests
+- [ ] Quiz use cases: no repeats, binary and multiple choice questions, scoring
+- [ ] Quiz ViewModel: single answer on fast taps, restore after process death
+- [ ] Quote sync: all pages saved, failure and retry
 
-## 6. Auth
-- [ ] Login screen fields with hints
-- [ ] Red (#F00) error labels, hidden by default
-- [ ] Validate on submit, hide error on edit
-- [ ] Save typed input for process death
-- [ ] Repeated taps trigger one login
-- [ ] Secure token storage
-- [ ] Add Bearer token to requests
-- [ ] Silent token refresh (single refresh for parallel calls)
-- [ ] Log out when refresh fails
-- [ ] Logout clears tokens and quiz progress
-- [ ] Return to Login with empty back stack
-- [ ] Logged in user skips Login on next launch
-- [ ] Error messages: no connection, wrong credentials, server error
-
-## 7. Tab 3: Profile
-- [ ] Load profile from `/auth/me`
-- [ ] Show sessions played and best score
-- [ ] Logout button with confirmation
-- [ ] Badge after completed session, cleared on open
-
-## 8. Tab 2: Settings
+## 7. Tab 2: Settings
+- [ ] Settings contract and ViewModel
 - [ ] Binary / Multiple choice switch
-- [ ] Persist mode across launches
-- [ ] Changing mode restarts quiz
-- [ ] Show "New quiz started" snackbar once on current tab
-- [ ] Snackbar does not repeat after rotation or tab change
+- [ ] Persist mode across launches (DataStore)
+- [ ] Changing mode emits `QuizRestarted`
+- [ ] Show "New quiz started" snackbar once on whichever tab is open
+- [ ] Snackbar does not repeat after rotation or returning to a tab
+- [ ] Debug only: no connection switch
+- [ ] Tests: mode saved, restart event, snackbar shown once
 
-## 9. Improvements
-- [ ] First launch without connection: error with Retry
-- [ ] App event bus for logout and session restart
-- [ ] Login again starts clean
+## 8. Improvements
 - [ ] Apply wireframes
-- [ ] Unit tests (use cases, ViewModels, token refresh, mock API)
 - [ ] Test rotation, process death and API 26
 - [ ] Release build with R8 works
 - [ ] README (architecture, key decisions, trade offs, AI note)
