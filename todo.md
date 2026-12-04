@@ -56,7 +56,7 @@
 - [x] Bearer check helper: missing or expired access token returns 401
 - [x] Mock tests: login success, wrong credentials 401, token expiry, refresh
 ### Domain
-- [ ] Domain errors (no HTTP types) and `User` model
+- [x] Domain errors (no HTTP types) and `User` model
 - [ ] `AuthRepository` interface (login, logout, isLoggedIn)
 - [ ] `LoginUseCase` and `LogoutUseCase`
 ### Data
