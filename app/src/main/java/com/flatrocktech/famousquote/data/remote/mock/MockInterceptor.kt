@@ -1,5 +1,6 @@
 package com.flatrocktech.famousquote.data.remote.mock
 
+import okhttp3.Headers.Companion.toHeaders
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Protocol
@@ -11,7 +12,11 @@ import kotlin.random.Random
 // Host of the mock API, must match BuildConfig.BASE_URL while the mock is in use
 const val MOCK_HOST = "mock.famousquote.app"
 
-data class MockResponse(val code: Int, val body: String = "")
+data class MockResponse(
+    val code: Int,
+    val body: String = "",
+    val headers: Map<String, String> = emptyMap(),
+)
 
 class MockRoute(
     val method: String,
@@ -58,6 +63,7 @@ class MockInterceptor(
             .protocol(Protocol.HTTP_1_1)
             .code(mock.code)
             .message(mock.code.toString())
+            .headers(mock.headers.toHeaders())
             .body(mock.body.toResponseBody(jsonType))
             .build()
     }

@@ -8,7 +8,7 @@ import org.junit.Test
 
 class MockInterceptorTest {
 
-    private data class Reply(val code: Int, val body: String)
+    private data class Reply(val code: Int, val body: String, val authenticate: String? = null)
 
     private val sleeps = mutableListOf<Long>()
     private var routeCalls = 0
@@ -20,6 +20,7 @@ class MockInterceptorTest {
                 routes = listOf(
                     MockRoute("GET", "/ping") { routeCalls++; MockResponse(200, """{"pong":true}""") },
                     MockRoute("POST", "/ping") { MockResponse(201) },
+                    MockRoute("GET", "/header") { MockResponse(401, headers = mapOf("WWW-Authenticate" to "Bearer")) },
                 ),
                 delayMs = { 700L },
                 sleep = { sleeps += it },
@@ -31,7 +32,7 @@ class MockInterceptorTest {
     private fun request(path: String) = Request.Builder().url("https://$MOCK_HOST$path")
 
     private fun call(request: Request): Reply =
-        client.newCall(request).execute().use { Reply(it.code, it.body.string()) }
+        client.newCall(request).execute().use { Reply(it.code, it.body.string(), it.header("WWW-Authenticate")) }
 
     @Test
     fun `matching method and path returns route response`() {
@@ -166,5 +167,17 @@ class MockInterceptorTest {
 
         // Assert
         assertEquals(expected, rate, 0.0)
+    }
+
+    @Test
+    fun `route response headers are returned`() {
+        // Arrange
+        val request = request("/header").build()
+
+        // Act
+        val reply = call(request)
+
+        // Assert
+        assertEquals("Bearer", reply.authenticate)
     }
 }
