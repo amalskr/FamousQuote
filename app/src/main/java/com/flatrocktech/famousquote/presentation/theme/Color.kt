@@ -1,4 +1,4 @@
-package com.flatrocktech.famousquote.ui.theme
+package com.flatrocktech.famousquote.presentation.theme
 
 import androidx.compose.ui.graphics.Color
 

@@ -1,4 +1,4 @@
-package com.flatrocktech.famousquote.ui.theme
+package com.flatrocktech.famousquote.presentation.theme
 
 import android.app.Activity
 import android.os.Build

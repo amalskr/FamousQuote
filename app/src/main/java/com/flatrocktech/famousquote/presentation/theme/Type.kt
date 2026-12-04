@@ -1,4 +1,4 @@
-package com.flatrocktech.famousquote.ui.theme
+package com.flatrocktech.famousquote.presentation.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
