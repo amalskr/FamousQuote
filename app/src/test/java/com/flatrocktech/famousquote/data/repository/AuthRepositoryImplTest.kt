@@ -1,7 +1,9 @@
 package com.flatrocktech.famousquote.data.repository
 
 import com.flatrocktech.famousquote.data.local.token.AuthTokens
+import com.flatrocktech.famousquote.data.local.token.InMemoryTokenStorage
 import com.flatrocktech.famousquote.data.local.token.TokenStorage
+import com.flatrocktech.famousquote.data.remote.installBearerAuth
 import com.flatrocktech.famousquote.data.remote.networkJson
 import com.flatrocktech.famousquote.domain.model.DomainError
 import com.flatrocktech.famousquote.domain.model.User
@@ -14,6 +16,7 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
+import io.ktor.client.request.get
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
@@ -30,25 +33,13 @@ import java.io.IOException
 
 class AuthRepositoryImplTest {
 
-    // In-memory stand-in for the encrypted storage
-    private class FakeTokenStorage(private val failOnSave: Boolean = false) : TokenStorage {
-        var saved: AuthTokens? = null
-        override suspend fun save(tokens: AuthTokens) {
-            check(!failOnSave) { "disk full" }
-            saved = tokens
-        }
-        override suspend fun tokens() = saved
-        override suspend fun clear() {
-            saved = null
-        }
-    }
-
     private val loginJson = """
         {"id":1,"username":"candidate","email":"candidate@famousquote.app",
          "firstName":"Quiz","lastName":"Candidate","accessToken":"access-1","refreshToken":"refresh-1"}
     """
     private val user = User(1, "candidate", "candidate@famousquote.app", "Quiz", "Candidate")
-    private val tokenStorage = FakeTokenStorage()
+    private val tokenStorage = InMemoryTokenStorage()
+    private val requests = mutableListOf<HttpRequestData>()
     private var lastRequest: HttpRequestData? = null
     private var lastBody: String? = null
 
@@ -57,6 +48,7 @@ class AuthRepositoryImplTest {
     ) = HttpClient(MockEngine) {
         engine {
             addHandler { request ->
+                requests += request
                 lastRequest = request
                 lastBody = String(request.body.toByteArray())
                 handler(request)
@@ -64,6 +56,7 @@ class AuthRepositoryImplTest {
         }
         defaultRequest { url("https://mock.famousquote.app/") }
         install(ContentNegotiation) { json(networkJson) }
+        installBearerAuth(tokenStorage)
     }
 
     private fun clientReturning(status: HttpStatusCode, body: String = "") = client {
@@ -165,7 +158,7 @@ class AuthRepositoryImplTest {
     @Test
     fun `token save failure returns Unknown`() = runTest {
         // Arrange
-        val repository = repository(clientReturning(HttpStatusCode.OK, loginJson), FakeTokenStorage(failOnSave = true))
+        val repository = repository(clientReturning(HttpStatusCode.OK, loginJson), InMemoryTokenStorage(failOnSave = true))
 
         // Act
         val result = repository.login("candidate", "quiz2026")
@@ -210,5 +203,51 @@ class AuthRepositoryImplTest {
 
         // Assert
         assertFalse(loggedIn)
+    }
+
+    @Test
+    fun `requests after login carry the new access token`() = runTest {
+        // Arrange
+        val client = clientReturning(HttpStatusCode.OK, loginJson)
+        val repository = repository(client)
+        repository.login("candidate", "quiz2026")
+
+        // Act
+        client.get("quotes")
+
+        // Assert
+        assertEquals("Bearer access-1", requests.last().headers[HttpHeaders.Authorization])
+    }
+
+    @Test
+    fun `requests after logout carry no token`() = runTest {
+        // Arrange
+        tokenStorage.save(AuthTokens("old-access", "old-refresh"))
+        val client = clientReturning(HttpStatusCode.OK)
+        val repository = repository(client)
+        client.get("quotes")
+        repository.logout()
+
+        // Act
+        client.get("quotes")
+
+        // Assert
+        assertNull(requests.last().headers[HttpHeaders.Authorization])
+    }
+
+    @Test
+    fun `new login replaces the cached token`() = runTest {
+        // Arrange
+        tokenStorage.save(AuthTokens("old-access", "old-refresh"))
+        val client = clientReturning(HttpStatusCode.OK, loginJson)
+        val repository = repository(client)
+        client.get("quotes")
+        repository.login("candidate", "quiz2026")
+
+        // Act
+        client.get("quotes")
+
+        // Assert
+        assertEquals("Bearer access-1", requests.last().headers[HttpHeaders.Authorization])
     }
 }

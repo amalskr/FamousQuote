@@ -2,6 +2,7 @@ package com.flatrocktech.famousquote.data.remote
 
 import android.util.Log
 import com.flatrocktech.famousquote.BuildConfig
+import com.flatrocktech.famousquote.data.local.token.TokenStorage
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -20,8 +21,12 @@ val networkJson = Json {
     explicitNulls = false
 }
 
-// Builds the app HttpClient: OkHttp engine with interceptors, base URL, JSON, and request logging in debug builds only
-fun createHttpClient(json: Json, interceptors: List<Interceptor>): HttpClient = HttpClient(OkHttp) {
+// Builds the app HttpClient: OkHttp engine with interceptors, base URL, JSON, Bearer auth, and request logging in debug builds only
+fun createHttpClient(
+    json: Json,
+    interceptors: List<Interceptor>,
+    tokenStorage: TokenStorage,
+): HttpClient = HttpClient(OkHttp) {
     expectSuccess = false
 
     engine {
@@ -35,6 +40,8 @@ fun createHttpClient(json: Json, interceptors: List<Interceptor>): HttpClient = 
     install(ContentNegotiation) {
         json(json)
     }
+
+    installBearerAuth(tokenStorage)
 
     if (BuildConfig.DEBUG) {
         install(Logging) {

@@ -24,6 +24,6 @@ val networkModule = module {
             if (BuildConfig.DEBUG) add(get<NoConnectionInterceptor>())
             add(get<MockInterceptor>())
         }
-        createHttpClient(json = get(), interceptors = interceptors)
+        createHttpClient(json = get(), interceptors = interceptors, tokenStorage = get())
     }
 }

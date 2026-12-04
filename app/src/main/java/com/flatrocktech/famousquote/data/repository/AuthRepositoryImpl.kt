@@ -10,6 +10,7 @@ import com.flatrocktech.famousquote.data.remote.toDomainError
 import com.flatrocktech.famousquote.domain.model.User
 import com.flatrocktech.famousquote.domain.repository.AuthRepository
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.auth.clearAuthTokens
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
@@ -32,6 +33,7 @@ class AuthRepositoryImpl(
 
         return try {
             tokenStorage.save(AuthTokens(response.accessToken, response.refreshToken))
+            client.clearAuthTokens()
             Result.success(response.toUser())
         } catch (e: CancellationException) {
             throw e
@@ -40,7 +42,11 @@ class AuthRepositoryImpl(
         }
     }
 
-    override suspend fun logout() = tokenStorage.clear()
+    // Also drops the token Ktor has cached, so no request goes out with the old session
+    override suspend fun logout() {
+        tokenStorage.clear()
+        client.clearAuthTokens()
+    }
 
     override suspend fun isLoggedIn(): Boolean = tokenStorage.tokens() != null
 }
