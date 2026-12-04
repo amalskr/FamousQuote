@@ -8,6 +8,8 @@ import com.flatrocktech.famousquote.data.local.token.EncryptedTokenStorage
 import com.flatrocktech.famousquote.data.local.token.KeystoreTokenCipher
 import com.flatrocktech.famousquote.data.local.token.TokenCipher
 import com.flatrocktech.famousquote.data.local.token.TokenStorage
+import com.flatrocktech.famousquote.data.repository.AuthRepositoryImpl
+import com.flatrocktech.famousquote.domain.repository.AuthRepository
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -21,4 +23,5 @@ val dataModule = module {
     single(AUTH_DATA_STORE) { androidContext().authDataStore }
     single<TokenCipher> { KeystoreTokenCipher() }
     single<TokenStorage> { EncryptedTokenStorage(dataStore = get(AUTH_DATA_STORE), cipher = get()) }
+    single<AuthRepository> { AuthRepositoryImpl(client = get(), tokenStorage = get()) }
 }
