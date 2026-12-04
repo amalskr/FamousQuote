@@ -58,7 +58,7 @@
 ### Domain
 - [x] Domain errors (no HTTP types) and `User` model
 - [x] `AuthRepository` interface (login, logout, isLoggedIn)
-- [ ] `LoginUseCase` and `LogoutUseCase`
+- [x] `LoginUseCase` and `LogoutUseCase`
 ### Data
 - [ ] Secure token storage (DataStore encrypted with Android Keystore)
 - [ ] `AuthRepositoryImpl`: call `/auth/login`, save tokens
