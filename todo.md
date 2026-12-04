@@ -40,7 +40,7 @@
 
 ## 4. Login and session (Auth)
 ### Network and mock base
-- [ ] Ktor `HttpClient` (OkHttp engine, JSON, logging in debug) in Koin
+- [x] Ktor `HttpClient` (OkHttp engine, JSON, logging in debug) in Koin
 - [ ] Base URL in `BuildConfig`, the only thing to change for a real server
 - [ ] Mock OkHttp interceptor added to the client, routes by method and path, 404 for unknown
 - [ ] Random delay 300 to 1500 ms on every call
