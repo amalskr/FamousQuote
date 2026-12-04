@@ -10,7 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 
-// Placeholder for a tab until its real content is built
+// Placeholder for a tab or screen until its real content is built
 @Composable
 fun EmptyTabScreen(
     title: String,

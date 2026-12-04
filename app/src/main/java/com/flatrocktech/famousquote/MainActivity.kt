@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flatrocktech.famousquote.presentation.navigation.HomeRoute
+import com.flatrocktech.famousquote.presentation.navigation.LoginRoute
 import com.flatrocktech.famousquote.presentation.navigation.RootNavigation
 import com.flatrocktech.famousquote.presentation.splash.SplashViewModel
 import com.flatrocktech.famousquote.presentation.theme.FamousQuoteTheme
@@ -32,7 +33,7 @@ class MainActivity : ComponentActivity() {
 
                 // Show navigation only after the session check; the splash covers isChecking
                 if (!state.isChecking) {
-                    RootNavigation(startRoute = HomeRoute)
+                    RootNavigation(startRoute = if (state.isLoggedIn) HomeRoute else LoginRoute)
                 }
             }
         }

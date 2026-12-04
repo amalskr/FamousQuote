@@ -8,6 +8,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.flatrocktech.famousquote.presentation.home.HomeScreen
+import com.flatrocktech.famousquote.presentation.login.LoginScreen
 
 // Root back stack; saved so it survives rotation and process death
 @Composable
@@ -22,6 +23,7 @@ fun RootNavigation(startRoute: NavKey) {
             rememberViewModelStoreNavEntryDecorator(),
         ),
         entryProvider = entryProvider {
+            entry<LoginRoute> { LoginScreen() }
             entry<HomeRoute> { HomeScreen() }
         },
     )

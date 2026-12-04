@@ -28,11 +28,11 @@
 ## 2. Splash screen
 - [x] Add SplashScreen API
 - [x] Keep splash until session check finishes
-- [ ] Session check reads stored tokens (valid session = refresh token saved) (after #4 token storage)
-- [ ] Route to Login or Main based on session
+- [x] Session check reads stored tokens (valid session = refresh token saved) (after #4 token storage)
+- [x] Route to Login or Main based on session
 
 ## 3. Home screen with tabs and empty screens
-- [ ] Set up root navigation (Login, Main)
+- [x] Set up root navigation (Login, Main)
 - [x] Create Main screen with bottom bar
 - [x] Add empty Quiz tab
 - [x] Add empty Settings tab
@@ -66,7 +66,7 @@
 - [x] Silent token refresh, user does not notice (single refresh for parallel calls)
 - [x] Refresh fails: clear tokens and emit `SessionExpired` event
 ### Login screen
-- [ ] Login route in root navigation
+- [x] Login route in root navigation
 - [ ] Login contract and ViewModel (State, Intent, Effect)
 - [ ] Username and password fields with matching hints, password masked
 - [ ] Red (#F00) error label below each field, hidden by default
@@ -76,7 +76,7 @@
 - [ ] Loading state, repeated taps trigger one login
 - [ ] Error messages: no connection, wrong credentials, server error
 ### Navigation and session
-- [ ] Show Login on first start
+- [x] Show Login on first start
 - [ ] Login success opens Main and clears back stack
 - [ ] Logged in user skips Login on next launch (with #2 session check)
 ### Logout behaviour
