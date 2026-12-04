@@ -1,6 +1,7 @@
 package com.flatrocktech.famousquote.di
 
 import android.content.Context
+import androidx.lifecycle.SavedStateHandle
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.dsl.module
@@ -12,6 +13,6 @@ class KoinModulesTest {
     @OptIn(KoinExperimentalAPI::class)
     @Test
     fun `all app modules resolve`() {
-        module { includes(appModules) }.verify(extraTypes = listOf(Context::class))
+        module { includes(appModules) }.verify(extraTypes = listOf(Context::class, SavedStateHandle::class))
     }
 }

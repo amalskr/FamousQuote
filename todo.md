@@ -31,10 +31,10 @@
 
 ## 3. Home screen with tabs and empty screens
 - [ ] Set up root navigation (Login, Main)
-- [ ] Create Main screen with bottom bar
-- [ ] Add empty Quiz tab
-- [ ] Add empty Settings tab
-- [ ] Add empty Profile tab
+- [x] Create Main screen with bottom bar
+- [x] Add empty Quiz tab
+- [x] Add empty Settings tab
+- [x] Add empty Profile tab
 
 ## 4. Mock API setup
 - [ ] Bundle 100+ quotes as JSON
