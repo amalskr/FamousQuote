@@ -15,8 +15,18 @@ class MockInterceptorTest {
 
     private val sleeps = mutableListOf<Long>()
 
+    private var routeCalls = 0
+    private var fail = false
+
     private val client = OkHttpClient.Builder()
-        .addInterceptor(MockInterceptor(routes, delayMs = { 700L }, sleep = { sleeps += it }))
+        .addInterceptor(
+            MockInterceptor(
+                routes = routes + MockRoute("GET", "/count") { routeCalls++; MockResponse(200) },
+                delayMs = { 700L },
+                sleep = { sleeps += it },
+                shouldFail = { fail },
+            ),
+        )
         .build()
 
     private fun get(path: String) = Request.Builder().url("https://$MOCK_HOST$path").build()
@@ -65,5 +75,27 @@ class MockInterceptorTest {
     fun `delay range is 300 to 1500 ms`() {
         assertEquals(300L, MOCK_DELAY_MS.first)
         assertEquals(1500L, MOCK_DELAY_MS.last)
+    }
+
+    @Test
+    fun `failed call returns 500 without reaching the route`() {
+        fail = true
+        client.newCall(get("/count")).execute().use {
+            assertEquals(500, it.code)
+            assertEquals("""{"message":"Server error"}""", it.body.string())
+        }
+        assertEquals(0, routeCalls)
+    }
+
+    @Test
+    fun `failed call still waits for the delay`() {
+        fail = true
+        client.newCall(get("/ping")).execute().close()
+        assertEquals(listOf(700L), sleeps)
+    }
+
+    @Test
+    fun `failure rate is 10 percent`() {
+        assertEquals(0.1, MOCK_FAILURE_RATE, 0.0)
     }
 }
