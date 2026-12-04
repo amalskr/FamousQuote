@@ -68,10 +68,10 @@
 ### Login screen
 - [x] Login route in root navigation
 - [ ] Login contract and ViewModel (State, Intent, Effect)
-- [ ] Username and password fields with matching hints, password masked
-- [ ] Red (#F00) error label below each field, hidden by default
-- [ ] Validate on submit: both fields non-empty
-- [ ] Hide a field's error as soon as that field is edited
+- [x] Username and password fields with matching hints, password masked
+- [x] Red (#F00) error label below each field, hidden by default
+- [x] Validate on submit: both fields non-empty
+- [x] Hide a field's error as soon as that field is edited
 - [ ] Save typed input in `SavedStateHandle` for process death
 - [ ] Loading state, repeated taps trigger one login
 - [ ] Error messages: no connection, wrong credentials, server error
