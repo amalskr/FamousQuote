@@ -57,7 +57,7 @@
 - [x] Mock tests: login success, wrong credentials 401, token expiry, refresh
 ### Domain
 - [x] Domain errors (no HTTP types) and `User` model
-- [ ] `AuthRepository` interface (login, logout, isLoggedIn)
+- [x] `AuthRepository` interface (login, logout, isLoggedIn)
 - [ ] `LoginUseCase` and `LogoutUseCase`
 ### Data
 - [ ] Secure token storage (DataStore encrypted with Android Keystore)
