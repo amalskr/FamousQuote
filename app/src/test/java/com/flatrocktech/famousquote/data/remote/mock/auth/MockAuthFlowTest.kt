@@ -1,5 +1,7 @@
 package com.flatrocktech.famousquote.data.remote.mock.auth
 
+import com.flatrocktech.famousquote.data.local.token.AuthTokens
+import com.flatrocktech.famousquote.data.local.token.InMemoryTokenStorage
 import com.flatrocktech.famousquote.data.remote.dto.LoginRequestDto
 import com.flatrocktech.famousquote.data.remote.dto.LoginResponseDto
 import com.flatrocktech.famousquote.data.remote.dto.RefreshRequestDto
@@ -8,6 +10,7 @@ import com.flatrocktech.famousquote.data.remote.mock.MOCK_HOST
 import com.flatrocktech.famousquote.data.remote.mock.MockInterceptor
 import com.flatrocktech.famousquote.data.remote.mock.MockResponse
 import com.flatrocktech.famousquote.data.remote.mock.MockRoute
+import com.flatrocktech.famousquote.data.remote.installBearerAuth
 import com.flatrocktech.famousquote.data.remote.networkJson
 import com.flatrocktech.famousquote.data.remote.safeApiCall
 import com.flatrocktech.famousquote.domain.model.DomainError
@@ -144,5 +147,30 @@ class MockAuthFlowTest {
 
         // Assert
         assertEquals(401, status)
+    }
+
+    @Test
+    fun `expired access token refreshes silently with Bearer auth`() = runTest {
+        // Arrange
+        val tokens = login("candidate", "quiz2026").getOrThrow()
+        val storage = InMemoryTokenStorage().apply { save(AuthTokens(tokens.accessToken, tokens.refreshToken)) }
+        val appClient = HttpClient(OkHttp) {
+            expectSuccess = false
+            engine {
+                addInterceptor(
+                    MockInterceptor(api.routes + protectedRoute, delayMs = { 0L }, sleep = {}, shouldFail = { false }),
+                )
+            }
+            defaultRequest { url("https://$MOCK_HOST/") }
+            install(ContentNegotiation) { json(networkJson) }
+            installBearerAuth(storage)
+        }
+        clock += ACCESS_TOKEN_LIFETIME_MS
+
+        // Act
+        val status = appClient.get("protected").status.value
+
+        // Assert
+        assertEquals(200, status)
     }
 }

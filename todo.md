@@ -63,7 +63,7 @@
 - [x] Secure token storage (DataStore encrypted with Android Keystore)
 - [x] `AuthRepositoryImpl`: call `/auth/login`, save tokens
 - [x] Add Bearer token to requests (Ktor Auth plugin)
-- [ ] Silent token refresh, user does not notice (single refresh for parallel calls)
+- [x] Silent token refresh, user does not notice (single refresh for parallel calls)
 - [ ] Refresh fails: clear tokens and emit `SessionExpired` event
 ### Login screen
 - [ ] Login route in root navigation
