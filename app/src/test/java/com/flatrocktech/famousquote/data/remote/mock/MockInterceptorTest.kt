@@ -180,4 +180,16 @@ class MockInterceptorTest {
         // Assert
         assertEquals("Bearer", reply.authenticate)
     }
+
+    @Test
+    fun `response has JSON content type header`() {
+        // Arrange
+        val request = request("/ping").build()
+
+        // Act
+        val contentType = client.newCall(request).execute().use { it.header("Content-Type") }
+
+        // Assert
+        assertEquals("application/json", contentType)
+    }
 }

@@ -64,6 +64,7 @@ class MockInterceptor(
             .code(mock.code)
             .message(mock.code.toString())
             .headers(mock.headers.toHeaders())
+            .header("Content-Type", jsonType.toString())
             .body(mock.body.toResponseBody(jsonType))
             .build()
     }
