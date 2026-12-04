@@ -25,7 +25,7 @@
 - [ ] Create MVI base (State, Intent, Effect, base ViewModel)
 
 ## 2. Splash screen
-- [ ] Add SplashScreen API
+- [x] Add SplashScreen API
 - [ ] Keep splash until session check finishes
 - [ ] Route to Login or Main based on session
 
