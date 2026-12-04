@@ -5,23 +5,29 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-sealed interface SplashState {
-    data object Checking : SplashState
-    data class Ready(val isLoggedIn: Boolean) : SplashState
-}
+class SplashViewModel : ViewModel() {
 
-class SplashViewModel() : ViewModel() {
-
-    private val _state = MutableStateFlow<SplashState>(SplashState.Checking)
+    private val _state = MutableStateFlow(SplashState())
     val state: StateFlow<SplashState> = _state.asStateFlow()
 
-    // Runs the session check once; the splash stays while state is Checking
     init {
+        onIntent(SplashIntent.CheckSession)
+    }
+
+    fun onIntent(intent: SplashIntent) {
+        when (intent) {
+            SplashIntent.CheckSession -> checkSession()
+        }
+    }
+
+    // The splash stays on screen while isChecking is true
+    private fun checkSession() {
         viewModelScope.launch {
-            val isLoggedIn = false
-            _state.value = SplashState.Ready(isLoggedIn)
+            val isLoggedIn = false // Replaced by the real token check in Auth
+            _state.update { it.copy(isChecking = false, isLoggedIn = isLoggedIn) }
         }
     }
 }
