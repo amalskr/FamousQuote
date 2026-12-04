@@ -13,8 +13,10 @@ class MockInterceptorTest {
         MockRoute("POST", "/ping") { MockResponse(201) },
     )
 
+    private val sleeps = mutableListOf<Long>()
+
     private val client = OkHttpClient.Builder()
-        .addInterceptor(MockInterceptor(routes))
+        .addInterceptor(MockInterceptor(routes, delayMs = { 700L }, sleep = { sleeps += it }))
         .build()
 
     private fun get(path: String) = Request.Builder().url("https://$MOCK_HOST$path").build()
@@ -50,5 +52,18 @@ class MockInterceptorTest {
     fun `unknown method returns 404`() {
         val request = Request.Builder().url("https://$MOCK_HOST/ping").delete().build()
         client.newCall(request).execute().use { assertEquals(404, it.code) }
+    }
+
+    @Test
+    fun `every mock call waits for the delay`() {
+        client.newCall(get("/ping")).execute().close()
+        client.newCall(get("/missing")).execute().close()
+        assertEquals(listOf(700L, 700L), sleeps)
+    }
+
+    @Test
+    fun `delay range is 300 to 1500 ms`() {
+        assertEquals(300L, MOCK_DELAY_MS.first)
+        assertEquals(1500L, MOCK_DELAY_MS.last)
     }
 }

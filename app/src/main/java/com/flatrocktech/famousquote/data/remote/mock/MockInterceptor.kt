@@ -18,15 +18,25 @@ class MockRoute(
     val handle: (Request) -> MockResponse,
 )
 
+// Random network delay range for every mock call
+val MOCK_DELAY_MS = 300L..1500L
+
 private val jsonType = "application/json".toMediaType()
 
-// Mock host requests from the matching route (method and path), 404 for unknown.
+// Mock host requests from the matching route (method and path) after a random delay, 404 for unknown.
 // Other hosts go to the real network, so only the base URL changes for a real server.
-class MockInterceptor(private val routes: List<MockRoute>) : Interceptor {
+class MockInterceptor(
+    private val routes: List<MockRoute>,
+    private val delayMs: () -> Long = { MOCK_DELAY_MS.random() },
+    private val sleep: (Long) -> Unit = { Thread.sleep(it) },
+) : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         if (request.url.host != MOCK_HOST) return chain.proceed(request)
+
+        // custom Random network delay
+        sleep(delayMs())
 
         val route = routes.firstOrNull {
             it.method == request.method && it.path == request.url.encodedPath
