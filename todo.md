@@ -50,7 +50,7 @@
 ### Mock auth API
 - [x] Mock user `candidate` / `quiz2026` (id, username, email, first name, last name)
 - [x] Mock token store: issue access token (expires after 1 minute) and refresh token
-- [ ] Auth DTOs: login request/response, refresh request/response, user
+- [x] Auth DTOs: login request/response, refresh request/response, user
 - [ ] `POST /auth/login`: valid user returns user, access token, refresh token; anything else 401
 - [ ] `POST /auth/refresh`: valid refresh token returns new access and refresh token; others 401
 - [ ] Bearer check helper: missing or expired access token returns 401
