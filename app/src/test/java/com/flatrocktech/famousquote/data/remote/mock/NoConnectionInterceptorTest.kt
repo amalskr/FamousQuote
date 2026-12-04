@@ -4,6 +4,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 
@@ -26,35 +27,68 @@ class NoConnectionInterceptorTest {
 
     private val request = Request.Builder().url("https://$MOCK_HOST/ping").build()
 
+    private fun call(): Result<Int> = runCatching { client.newCall(request).execute().use { it.code } }
+
     @Test
     fun `switch is off by default`() {
-        assertFalse(switch.enabled.value)
+        // Arrange
+        val newSwitch = NoConnectionSwitch()
+
+        // Act
+        val enabled = newSwitch.enabled.value
+
+        // Assert
+        assertFalse(enabled)
     }
 
     @Test
     fun `switch off lets the call through`() {
-        client.newCall(request).execute().use { assertEquals(200, it.code) }
+        // Arrange
+        switch.set(false)
+
+        // Act
+        val result = call()
+
+        // Assert
+        assertEquals(200, result.getOrNull())
         assertEquals(1, mockCalls)
     }
 
-    @Test(expected = IOException::class)
+    @Test
     fun `switch on throws IOException`() {
+        // Arrange
         switch.set(true)
-        client.newCall(request).execute()
+
+        // Act
+        val result = call()
+
+        // Assert
+        assertTrue(result.exceptionOrNull() is IOException)
     }
 
     @Test
     fun `switch on stops the call before the mock`() {
+        // Arrange
         switch.set(true)
-        runCatching { client.newCall(request).execute() }
+
+        // Act
+        call()
+
+        // Assert
         assertEquals(0, mockCalls)
     }
 
     @Test
     fun `switching back off restores calls`() {
+        // Arrange
         switch.set(true)
-        runCatching { client.newCall(request).execute() }
+        call()
         switch.set(false)
-        client.newCall(request).execute().use { assertEquals(200, it.code) }
+
+        // Act
+        val result = call()
+
+        // Assert
+        assertEquals(200, result.getOrNull())
     }
 }

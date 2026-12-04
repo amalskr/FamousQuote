@@ -21,7 +21,10 @@ class DomainLayerTest {
     // Domain must stay pure Kotlin: no Android, HTTP, DI or outer layer imports
     @Test
     fun `domain package has no android or framework imports`() {
+        // Arrange
         val domainDir = File("src/main/java/com/flatrocktech/famousquote/domain")
+
+        // Act
         val violations = domainDir.walkTopDown()
             .filter { it.isFile && it.extension == "kt" }
             .flatMap { file ->
@@ -32,6 +35,7 @@ class DomainLayerTest {
             }
             .toList()
 
+        // Assert
         assertTrue("Domain layer violations:\n${violations.joinToString("\n")}", violations.isEmpty())
     }
 }

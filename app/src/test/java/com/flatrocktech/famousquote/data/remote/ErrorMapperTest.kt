@@ -14,7 +14,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.Serializable
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -38,76 +37,146 @@ class ErrorMapperTest {
 
     @Test
     fun `success status maps to null`() {
-        assertNull(HttpStatusCode.OK.toDomainError())
-        assertNull(HttpStatusCode.Created.toDomainError())
+        // Arrange
+        val statuses = listOf(HttpStatusCode.OK, HttpStatusCode.Created, HttpStatusCode.NoContent)
+
+        // Act
+        val errors = statuses.map { it.toDomainError() }
+
+        // Assert
+        assertEquals(listOf(null, null, null), errors)
     }
 
     @Test
     fun `401 maps to wrong credentials`() {
-        assertEquals(DomainError.WrongCredentials, HttpStatusCode.Unauthorized.toDomainError())
+        // Arrange
+        val status = HttpStatusCode.Unauthorized
+
+        // Act
+        val error = status.toDomainError()
+
+        // Assert
+        assertEquals(DomainError.WrongCredentials, error)
     }
 
     @Test
     fun `5xx maps to server error`() {
-        assertEquals(DomainError.ServerError, HttpStatusCode.InternalServerError.toDomainError())
-        assertEquals(DomainError.ServerError, HttpStatusCode.ServiceUnavailable.toDomainError())
+        // Arrange
+        val statuses = listOf(HttpStatusCode.InternalServerError, HttpStatusCode.ServiceUnavailable)
+
+        // Act
+        val errors = statuses.map { it.toDomainError() }
+
+        // Assert
+        assertEquals(listOf(DomainError.ServerError, DomainError.ServerError), errors)
     }
 
     @Test
     fun `other status maps to unknown`() {
-        assertTrue(HttpStatusCode.NotFound.toDomainError() is DomainError.Unknown)
-        assertTrue(HttpStatusCode.BadRequest.toDomainError() is DomainError.Unknown)
+        // Arrange
+        val statuses = listOf(HttpStatusCode.NotFound, HttpStatusCode.BadRequest)
+
+        // Act
+        val errors = statuses.map { it.toDomainError() }
+
+        // Assert
+        assertTrue(errors.all { it is DomainError.Unknown })
     }
 
     @Test
     fun `IO exceptions map to no connection`() {
-        assertEquals(DomainError.NoConnection, IOException().toDomainError())
-        assertEquals(DomainError.NoConnection, UnknownHostException().toDomainError())
-        assertEquals(DomainError.NoConnection, SocketTimeoutException().toDomainError())
+        // Arrange
+        val exceptions = listOf(IOException(), UnknownHostException(), SocketTimeoutException())
+
+        // Act
+        val errors = exceptions.map { it.toDomainError() }
+
+        // Assert
+        assertTrue(errors.all { it == DomainError.NoConnection })
     }
 
     @Test
     fun `other exceptions map to unknown with cause`() {
+        // Arrange
         val cause = IllegalStateException("boom")
+
+        // Act
         val error = cause.toDomainError()
+
+        // Assert
         assertTrue(error is DomainError.Unknown)
         assertSame(cause, error.cause)
     }
 
     @Test
     fun `domain error stays the same`() {
-        assertSame(DomainError.ServerError, DomainError.ServerError.toDomainError())
+        // Arrange
+        val original = DomainError.ServerError
+
+        // Act
+        val error = original.toDomainError()
+
+        // Assert
+        assertSame(original, error)
     }
 
     @Test
     fun `safeApiCall returns parsed body on success`() = runTest {
+        // Arrange
         val client = clientReturning(HttpStatusCode.OK, """{"pong":true}""")
+
+        // Act
         val result = safeApiCall<Pong> { client.get("/ping") }
+
+        // Assert
         assertEquals(Pong(true), result.getOrNull())
     }
 
     @Test
     fun `safeApiCall returns domain error for bad status`() = runTest {
+        // Arrange
         val client = clientReturning(HttpStatusCode.InternalServerError, """{"message":"Server error"}""")
+
+        // Act
         val result = safeApiCall<Pong> { client.get("/ping") }
+
+        // Assert
         assertEquals(DomainError.ServerError, result.exceptionOrNull())
     }
 
     @Test
     fun `safeApiCall maps thrown IOException to no connection`() = runTest {
-        val result = safeApiCall<Pong> { throw IOException("offline") }
+        // Arrange
+        val offline = IOException("offline")
+
+        // Act
+        val result = safeApiCall<Pong> { throw offline }
+
+        // Assert
         assertEquals(DomainError.NoConnection, result.exceptionOrNull())
     }
 
     @Test
     fun `safeApiCall maps bad body to unknown`() = runTest {
+        // Arrange
         val client = clientReturning(HttpStatusCode.OK, "not json")
+
+        // Act
         val result = safeApiCall<Pong> { client.get("/ping") }
+
+        // Assert
         assertTrue(result.exceptionOrNull() is DomainError.Unknown)
     }
 
-    @Test(expected = CancellationException::class)
+    @Test
     fun `safeApiCall rethrows cancellation`() = runTest {
-        safeApiCall<Pong> { throw CancellationException("cancelled") }
+        // Arrange
+        val cancellation = CancellationException("cancelled")
+
+        // Act
+        val thrown = runCatching { safeApiCall<Pong> { throw cancellation } }.exceptionOrNull()
+
+        // Assert
+        assertSame(cancellation, thrown)
     }
 }

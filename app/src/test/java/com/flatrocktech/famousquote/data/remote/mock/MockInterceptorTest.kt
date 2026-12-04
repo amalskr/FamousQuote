@@ -8,20 +8,19 @@ import org.junit.Test
 
 class MockInterceptorTest {
 
-    private val routes = listOf(
-        MockRoute("GET", "/ping") { MockResponse(200, """{"pong":true}""") },
-        MockRoute("POST", "/ping") { MockResponse(201) },
-    )
+    private data class Reply(val code: Int, val body: String)
 
     private val sleeps = mutableListOf<Long>()
-
     private var routeCalls = 0
     private var fail = false
 
     private val client = OkHttpClient.Builder()
         .addInterceptor(
             MockInterceptor(
-                routes = routes + MockRoute("GET", "/count") { routeCalls++; MockResponse(200) },
+                routes = listOf(
+                    MockRoute("GET", "/ping") { routeCalls++; MockResponse(200, """{"pong":true}""") },
+                    MockRoute("POST", "/ping") { MockResponse(201) },
+                ),
                 delayMs = { 700L },
                 sleep = { sleeps += it },
                 shouldFail = { fail },
@@ -29,73 +28,143 @@ class MockInterceptorTest {
         )
         .build()
 
-    private fun get(path: String) = Request.Builder().url("https://$MOCK_HOST$path").build()
+    private fun request(path: String) = Request.Builder().url("https://$MOCK_HOST$path")
+
+    private fun call(request: Request): Reply =
+        client.newCall(request).execute().use { Reply(it.code, it.body.string()) }
 
     @Test
     fun `matching method and path returns route response`() {
-        client.newCall(get("/ping")).execute().use {
-            assertEquals(200, it.code)
-            assertEquals("""{"pong":true}""", it.body.string())
-        }
+        // Arrange
+        val request = request("/ping").build()
+
+        // Act
+        val reply = call(request)
+
+        // Assert
+        assertEquals(Reply(200, """{"pong":true}"""), reply)
     }
 
     @Test
     fun `route matches by method`() {
-        val request = Request.Builder()
-            .url("https://$MOCK_HOST/ping")
-            .post("".toRequestBody())
-            .build()
-        client.newCall(request).execute().use { assertEquals(201, it.code) }
+        // Arrange
+        val request = request("/ping").post("".toRequestBody()).build()
+
+        // Act
+        val reply = call(request)
+
+        // Assert
+        assertEquals(201, reply.code)
     }
 
     @Test
     fun `query string is ignored when matching path`() {
-        client.newCall(get("/ping?limit=10&skip=0")).execute().use { assertEquals(200, it.code) }
+        // Arrange
+        val request = request("/ping?limit=10&skip=0").build()
+
+        // Act
+        val reply = call(request)
+
+        // Assert
+        assertEquals(200, reply.code)
     }
 
     @Test
     fun `unknown path returns 404`() {
-        client.newCall(get("/missing")).execute().use { assertEquals(404, it.code) }
+        // Arrange
+        val request = request("/missing").build()
+
+        // Act
+        val reply = call(request)
+
+        // Assert
+        assertEquals(Reply(404, """{"message":"Not found"}"""), reply)
     }
 
     @Test
     fun `unknown method returns 404`() {
-        val request = Request.Builder().url("https://$MOCK_HOST/ping").delete().build()
-        client.newCall(request).execute().use { assertEquals(404, it.code) }
+        // Arrange
+        val request = request("/ping").delete().build()
+
+        // Act
+        val reply = call(request)
+
+        // Assert
+        assertEquals(404, reply.code)
     }
 
     @Test
-    fun `every mock call waits for the delay`() {
-        client.newCall(get("/ping")).execute().close()
-        client.newCall(get("/missing")).execute().close()
-        assertEquals(listOf(700L, 700L), sleeps)
+    fun `route call waits for the delay`() {
+        // Arrange
+        val request = request("/ping").build()
+
+        // Act
+        call(request)
+
+        // Assert
+        assertEquals(listOf(700L), sleeps)
+    }
+
+    @Test
+    fun `unknown path call waits for the delay`() {
+        // Arrange
+        val request = request("/missing").build()
+
+        // Act
+        call(request)
+
+        // Assert
+        assertEquals(listOf(700L), sleeps)
     }
 
     @Test
     fun `delay range is 300 to 1500 ms`() {
-        assertEquals(300L, MOCK_DELAY_MS.first)
-        assertEquals(1500L, MOCK_DELAY_MS.last)
+        // Arrange
+        val expected = 300L..1500L
+
+        // Act
+        val range = MOCK_DELAY_MS
+
+        // Assert
+        assertEquals(expected, range)
     }
 
     @Test
     fun `failed call returns 500 without reaching the route`() {
+        // Arrange
         fail = true
-        client.newCall(get("/count")).execute().use {
-            assertEquals(500, it.code)
-            assertEquals("""{"message":"Server error"}""", it.body.string())
-        }
+        val request = request("/ping").build()
+
+        // Act
+        val reply = call(request)
+
+        // Assert
+        assertEquals(Reply(500, """{"message":"Server error"}"""), reply)
         assertEquals(0, routeCalls)
     }
 
     @Test
     fun `failed call still waits for the delay`() {
+        // Arrange
         fail = true
-        client.newCall(get("/ping")).execute().close()
+        val request = request("/ping").build()
+
+        // Act
+        call(request)
+
+        // Assert
         assertEquals(listOf(700L), sleeps)
     }
 
     @Test
     fun `failure rate is 10 percent`() {
-        assertEquals(0.1, MOCK_FAILURE_RATE, 0.0)
+        // Arrange
+        val expected = 0.1
+
+        // Act
+        val rate = MOCK_FAILURE_RATE
+
+        // Assert
+        assertEquals(expected, rate, 0.0)
     }
 }

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import com.flatrocktech.famousquote.data.remote.mock.MockRoute
 import io.ktor.client.engine.HttpClientEngine
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.dsl.module
@@ -15,12 +16,18 @@ class KoinModulesTest {
     @OptIn(KoinExperimentalAPI::class)
     @Test
     fun `all app modules resolve`() {
+        // Arrange
+        val modules = module { includes(appModules) }
         // Built inside their definitions, not resolved from Koin: HttpClient engine, mock routes
-        module { includes(appModules) }.verify(
-            extraTypes = listOf(
-                Context::class, SavedStateHandle::class,
-                HttpClientEngine::class, MockRoute::class,
-            ),
+        val extraTypes = listOf(
+            Context::class, SavedStateHandle::class,
+            HttpClientEngine::class, MockRoute::class,
         )
+
+        // Act
+        val failure = runCatching { modules.verify(extraTypes = extraTypes) }.exceptionOrNull()
+
+        // Assert
+        assertNull(failure?.message, failure)
     }
 }
