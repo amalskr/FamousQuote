@@ -67,7 +67,7 @@
 - [x] Refresh fails: clear tokens and emit `SessionExpired` event
 ### Login screen
 - [x] Login route in root navigation
-- [ ] Login contract and ViewModel (State, Intent, Effect)
+- [x] Login contract and ViewModel (State, Intent, Effect)
 - [x] Username and password fields with matching hints, password masked
 - [x] Red (#F00) error label below each field, hidden by default
 - [x] Validate on submit: both fields non-empty

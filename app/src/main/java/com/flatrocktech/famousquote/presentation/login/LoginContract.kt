@@ -12,3 +12,7 @@ sealed interface LoginIntent {
     data class PasswordChanged(val value: String) : LoginIntent
     data object Submit : LoginIntent
 }
+
+sealed interface LoginEffect {
+    data object LoggedIn : LoginEffect
+}
