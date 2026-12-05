@@ -74,7 +74,7 @@ class MockAuthFlowTest {
     @Test
     fun `login success returns the candidate`() = runTest {
         // Arrange
-        val (username, password) = "candidate" to "quiz2026"
+        val (username, password) = "amal" to "2026"
 
         // Act
         val result = login(username, password)
@@ -86,7 +86,7 @@ class MockAuthFlowTest {
     @Test
     fun `wrong credentials map to WrongCredentials`() = runTest {
         // Arrange
-        val (username, password) = "candidate" to "wrong"
+        val (username, password) = "amal" to "wrong"
 
         // Act
         val result = login(username, password)
@@ -98,7 +98,7 @@ class MockAuthFlowTest {
     @Test
     fun `login access token opens protected route`() = runTest {
         // Arrange
-        val tokens = login("candidate", "quiz2026").getOrThrow()
+        val tokens = login("amal", "2026").getOrThrow()
 
         // Act
         val status = callProtected(tokens.accessToken)
@@ -110,7 +110,7 @@ class MockAuthFlowTest {
     @Test
     fun `expired access token is rejected by protected route`() = runTest {
         // Arrange
-        val tokens = login("candidate", "quiz2026").getOrThrow()
+        val tokens = login("amal", "2026").getOrThrow()
         clock += ACCESS_TOKEN_LIFETIME_MS
 
         // Act
@@ -123,7 +123,7 @@ class MockAuthFlowTest {
     @Test
     fun `refreshed access token opens protected route again`() = runTest {
         // Arrange
-        val tokens = login("candidate", "quiz2026").getOrThrow()
+        val tokens = login("amal", "2026").getOrThrow()
         clock += ACCESS_TOKEN_LIFETIME_MS
         val refreshed = refresh(tokens.refreshToken)
 
@@ -137,7 +137,7 @@ class MockAuthFlowTest {
     @Test
     fun `expired refresh token cannot refresh`() = runTest {
         // Arrange
-        val tokens = login("candidate", "quiz2026").getOrThrow()
+        val tokens = login("amal", "2026").getOrThrow()
         clock += REFRESH_TOKEN_LIFETIME_MS
 
         // Act
@@ -153,7 +153,7 @@ class MockAuthFlowTest {
     @Test
     fun `expired access token refreshes silently with Bearer auth`() = runTest {
         // Arrange
-        val tokens = login("candidate", "quiz2026").getOrThrow()
+        val tokens = login("amal", "2026").getOrThrow()
         val storage = InMemoryTokenStorage().apply { save(AuthTokens(tokens.accessToken, tokens.refreshToken)) }
         val appClient = HttpClient(OkHttp) {
             expectSuccess = false

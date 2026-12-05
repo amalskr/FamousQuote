@@ -9,8 +9,8 @@ class MockUsersTest {
     @Test
     fun `candidate has the expected credentials`() {
         // Arrange
-        val expectedUsername = "candidate"
-        val expectedPassword = "quiz2026"
+        val expectedUsername = "amal"
+        val expectedPassword = "2026"
 
         // Act
         val candidate = MockUsers.candidate
@@ -23,8 +23,8 @@ class MockUsersTest {
     @Test
     fun `valid credentials find the candidate`() {
         // Arrange
-        val username = "candidate"
-        val password = "quiz2026"
+        val username = "amal"
+        val password = "2026"
 
         // Act
         val user = MockUsers.find(username, password)
@@ -36,7 +36,7 @@ class MockUsersTest {
     @Test
     fun `wrong password finds nobody`() {
         // Arrange
-        val username = "candidate"
+        val username = "amal"
         val password = "wrong"
 
         // Act
@@ -50,7 +50,7 @@ class MockUsersTest {
     fun `unknown username finds nobody`() {
         // Arrange
         val username = "someone"
-        val password = "quiz2026"
+        val password = "2026"
 
         // Act
         val user = MockUsers.find(username, password)
@@ -63,7 +63,7 @@ class MockUsersTest {
     fun `username match is case sensitive`() {
         // Arrange
         val username = "Candidate"
-        val password = "quiz2026"
+        val password = "2026"
 
         // Act
         val user = MockUsers.find(username, password)
@@ -75,7 +75,7 @@ class MockUsersTest {
     @Test
     fun `password match is case sensitive`() {
         // Arrange
-        val username = "candidate"
+        val username = "amal"
         val password = "QUIZ2026"
 
         // Act

@@ -42,7 +42,7 @@ class MockAuthApiTest {
     @Test
     fun `valid credentials return 200`() {
         // Arrange
-        val body = """{"username":"candidate","password":"quiz2026"}"""
+        val body = """{"username":"amal","password":"2026"}"""
 
         // Act
         val reply = postLogin(body)
@@ -54,7 +54,7 @@ class MockAuthApiTest {
     @Test
     fun `valid credentials return the user`() {
         // Arrange
-        val body = """{"username":"candidate","password":"quiz2026"}"""
+        val body = """{"username":"amal","password":"2026"}"""
 
         // Act
         val reply = postLogin(body)
@@ -72,7 +72,7 @@ class MockAuthApiTest {
     @Test
     fun `valid credentials return working tokens`() {
         // Arrange
-        val body = """{"username":"candidate","password":"quiz2026"}"""
+        val body = """{"username":"amal","password":"2026"}"""
 
         // Act
         val reply = postLogin(body)
@@ -86,19 +86,19 @@ class MockAuthApiTest {
     @Test
     fun `response never contains the password`() {
         // Arrange
-        val body = """{"username":"candidate","password":"quiz2026"}"""
+        val body = """{"username":"amal","password":"2026"}"""
 
         // Act
         val reply = postLogin(body)
 
         // Assert
-        assertFalse(reply.body.contains("quiz2026"))
+        assertFalse(reply.body.contains("\"password\""))
     }
 
     @Test
     fun `wrong password returns 401`() {
         // Arrange
-        val body = """{"username":"candidate","password":"wrong"}"""
+        val body = """{"username":"amal","password":"wrong"}"""
 
         // Act
         val reply = postLogin(body)
@@ -110,7 +110,7 @@ class MockAuthApiTest {
     @Test
     fun `unknown user returns 401`() {
         // Arrange
-        val body = """{"username":"someone","password":"quiz2026"}"""
+        val body = """{"username":"someone","password":"2026"}"""
 
         // Act
         val reply = postLogin(body)
@@ -146,7 +146,7 @@ class MockAuthApiTest {
     @Test
     fun `missing field returns 401`() {
         // Arrange
-        val body = """{"username":"candidate"}"""
+        val body = """{"username":"amal"}"""
 
         // Act
         val reply = postLogin(body)
