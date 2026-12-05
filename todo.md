@@ -126,7 +126,7 @@
 - [x] Multiple choice question: 3 authors, 1 correct
 - [x] Score answers and finish after 10 questions
 ### Quiz screen
-- [ ] Quiz contract and ViewModel (State, Intent, Effect)
+- [x] Quiz contract and ViewModel (State, Intent, Effect)
 - [ ] Question UI for Binary mode
 - [ ] Question UI for Multiple choice mode
 - [ ] Correct and wrong answer dialogs

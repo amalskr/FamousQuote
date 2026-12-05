@@ -2,14 +2,19 @@ package com.flatrocktech.famousquote.presentation.quiz
 
 import com.flatrocktech.famousquote.R
 import com.flatrocktech.famousquote.domain.model.DomainError
+import com.flatrocktech.famousquote.domain.model.Quote
+import com.flatrocktech.famousquote.domain.quiz.QUIZ_SIZE
+import com.flatrocktech.famousquote.domain.quiz.QuizEngine
 import com.flatrocktech.famousquote.domain.repository.QuoteRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -20,18 +25,32 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import kotlin.random.Random
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class QuizViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
     private val quoteRepo = mockk<QuoteRepository>()
+    private val random = mockk<Random>()
+    private val quotes = (1..QUIZ_SIZE).map { Quote(id = it, text = "Quote $it", author = "Author $it") }
+
+    // Real quiz rules; Random always shows the real author in Binary mode, so Yes is correct
+    private fun viewModel() = QuizViewModel(quoteRepo, QuizEngine(quoteRepo, random))
+
+    // Opens the quiz and waits for the first question
+    private fun TestScope.openQuiz(): QuizViewModel {
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        return viewModel
+    }
 
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         coEvery { quoteRepo.syncQuotes() } returns Result.success(Unit)
-        coEvery { quoteRepo.randomQuotes(any()) } returns emptyList()
+        coEvery { quoteRepo.randomQuotes(QUIZ_SIZE) } returns quotes
+        every { random.nextBoolean() } returns true
     }
 
     @After
@@ -42,7 +61,7 @@ class QuizViewModelTest {
     @Test
     fun `opening the quiz syncs quotes`() = runTest(dispatcher) {
         // Arrange
-        val viewModel = QuizViewModel(quoteRepo)
+        val viewModel = viewModel()
 
         // Act
         testScheduler.advanceUntilIdle()
@@ -59,7 +78,7 @@ class QuizViewModelTest {
         coEvery { quoteRepo.syncQuotes() } coAnswers { sync.await() }
 
         // Act
-        val viewModel = QuizViewModel(quoteRepo)
+        val viewModel = viewModel()
         testScheduler.runCurrent()
 
         // Assert
@@ -70,7 +89,7 @@ class QuizViewModelTest {
     fun `failed sync stops syncing`() = runTest(dispatcher) {
         // Arrange
         coEvery { quoteRepo.syncQuotes() } returns Result.failure(DomainError.NoConnection)
-        val viewModel = QuizViewModel(quoteRepo)
+        val viewModel = viewModel()
 
         // Act
         testScheduler.advanceUntilIdle()
@@ -83,7 +102,7 @@ class QuizViewModelTest {
     fun `no connection shows the no connection error`() = runTest(dispatcher) {
         // Arrange
         coEvery { quoteRepo.syncQuotes() } returns Result.failure(DomainError.NoConnection)
-        val viewModel = QuizViewModel(quoteRepo)
+        val viewModel = viewModel()
 
         // Act
         testScheduler.advanceUntilIdle()
@@ -96,7 +115,7 @@ class QuizViewModelTest {
     fun `server error shows the server error`() = runTest(dispatcher) {
         // Arrange
         coEvery { quoteRepo.syncQuotes() } returns Result.failure(DomainError.ServerError)
-        val viewModel = QuizViewModel(quoteRepo)
+        val viewModel = viewModel()
 
         // Act
         testScheduler.advanceUntilIdle()
@@ -109,7 +128,7 @@ class QuizViewModelTest {
     fun `other failures show the unknown error`() = runTest(dispatcher) {
         // Arrange
         coEvery { quoteRepo.syncQuotes() } returns Result.failure(DomainError.Unknown())
-        val viewModel = QuizViewModel(quoteRepo)
+        val viewModel = viewModel()
 
         // Act
         testScheduler.advanceUntilIdle()
@@ -121,7 +140,7 @@ class QuizViewModelTest {
     @Test
     fun `successful sync shows no error`() = runTest(dispatcher) {
         // Arrange
-        val viewModel = QuizViewModel(quoteRepo)
+        val viewModel = viewModel()
 
         // Act
         testScheduler.advanceUntilIdle()
@@ -134,7 +153,7 @@ class QuizViewModelTest {
     fun `retry syncs again`() = runTest(dispatcher) {
         // Arrange
         coEvery { quoteRepo.syncQuotes() } returns Result.failure(DomainError.NoConnection)
-        val viewModel = QuizViewModel(quoteRepo)
+        val viewModel = viewModel()
         testScheduler.advanceUntilIdle()
 
         // Act
@@ -149,7 +168,7 @@ class QuizViewModelTest {
     fun `retry clears the error while syncing`() = runTest(dispatcher) {
         // Arrange
         coEvery { quoteRepo.syncQuotes() } returns Result.failure(DomainError.NoConnection)
-        val viewModel = QuizViewModel(quoteRepo)
+        val viewModel = viewModel()
         testScheduler.advanceUntilIdle()
         coEvery { quoteRepo.syncQuotes() } coAnswers { CompletableDeferred<Result<Unit>>().await() }
 
@@ -166,7 +185,7 @@ class QuizViewModelTest {
     fun `retry that succeeds clears the error`() = runTest(dispatcher) {
         // Arrange
         coEvery { quoteRepo.syncQuotes() } returns Result.failure(DomainError.NoConnection)
-        val viewModel = QuizViewModel(quoteRepo)
+        val viewModel = viewModel()
         testScheduler.advanceUntilIdle()
         coEvery { quoteRepo.syncQuotes() } returns Result.success(Unit)
 
@@ -183,7 +202,7 @@ class QuizViewModelTest {
     fun `repeated retry taps while syncing start one sync`() = runTest(dispatcher) {
         // Arrange
         coEvery { quoteRepo.syncQuotes() } coAnswers { CompletableDeferred<Result<Unit>>().await() }
-        val viewModel = QuizViewModel(quoteRepo)
+        val viewModel = viewModel()
         testScheduler.runCurrent()
 
         // Act
@@ -193,5 +212,146 @@ class QuizViewModelTest {
 
         // Assert
         coVerify(exactly = 1) { quoteRepo.syncQuotes() }
+    }
+
+    @Test
+    fun `successful sync starts a session at the first question`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = viewModel()
+
+        // Act
+        testScheduler.advanceUntilIdle()
+
+        // Assert
+        val session = viewModel.state.value.session
+        assertEquals(quotes, session?.questions?.map { it.quote })
+        assertEquals(0, session?.currentIndex)
+    }
+
+    @Test
+    fun `failed sync starts no session`() = runTest(dispatcher) {
+        // Arrange
+        coEvery { quoteRepo.syncQuotes() } returns Result.failure(DomainError.NoConnection)
+        val viewModel = viewModel()
+
+        // Act
+        testScheduler.advanceUntilIdle()
+
+        // Assert
+        assertNull(viewModel.state.value.session)
+    }
+
+    @Test
+    fun `correct binary answer opens the correct dialog`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = openQuiz()
+
+        // Act
+        viewModel.onIntent(QuizIntent.AnswerBinary(isYes = true))
+
+        // Assert
+        assertEquals(true, viewModel.state.value.lastAnswerCorrect)
+    }
+
+    @Test
+    fun `wrong binary answer opens the wrong dialog`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = openQuiz()
+
+        // Act
+        viewModel.onIntent(QuizIntent.AnswerBinary(isYes = false))
+
+        // Assert
+        assertEquals(false, viewModel.state.value.lastAnswerCorrect)
+    }
+
+    @Test
+    fun `multiple choice answer with the real author opens the correct dialog`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = openQuiz()
+
+        // Act
+        viewModel.onIntent(QuizIntent.AnswerMultipleChoice(author = "Author 1"))
+
+        // Assert
+        assertEquals(true, viewModel.state.value.lastAnswerCorrect)
+    }
+
+    @Test
+    fun `second tap while the dialog is open is ignored`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = openQuiz()
+        viewModel.onIntent(QuizIntent.AnswerBinary(isYes = true))
+
+        // Act
+        viewModel.onIntent(QuizIntent.AnswerBinary(isYes = false))
+
+        // Assert
+        assertEquals(true, viewModel.state.value.lastAnswerCorrect)
+    }
+
+    @Test
+    fun `OK after a correct answer adds a point and shows the next question`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = openQuiz()
+        viewModel.onIntent(QuizIntent.AnswerBinary(isYes = true))
+
+        // Act
+        viewModel.onIntent(QuizIntent.NextQuestion)
+
+        // Assert
+        val state = viewModel.state.value
+        assertEquals(1, state.session?.currentIndex)
+        assertEquals(1, state.session?.score)
+        assertNull(state.lastAnswerCorrect)
+    }
+
+    @Test
+    fun `OK without an answer does nothing`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = openQuiz()
+
+        // Act
+        viewModel.onIntent(QuizIntent.NextQuestion)
+
+        // Assert
+        assertEquals(0, viewModel.state.value.session?.currentIndex)
+    }
+
+    @Test
+    fun `session finishes after 10 answers`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = openQuiz()
+        val answerAndOk = {
+            viewModel.onIntent(QuizIntent.AnswerBinary(isYes = true))
+            viewModel.onIntent(QuizIntent.NextQuestion)
+        }
+        repeat(QUIZ_SIZE - 1) { answerAndOk() }
+
+        // Act
+        answerAndOk()
+
+        // Assert
+        val session = viewModel.state.value.session
+        assertEquals(true, session?.isFinished)
+        assertEquals(QUIZ_SIZE, session?.score)
+    }
+
+    @Test
+    fun `start again begins a new session`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = openQuiz()
+        viewModel.onIntent(QuizIntent.AnswerBinary(isYes = true))
+        viewModel.onIntent(QuizIntent.NextQuestion)
+
+        // Act
+        viewModel.onIntent(QuizIntent.StartAgain)
+        testScheduler.advanceUntilIdle()
+
+        // Assert
+        val session = viewModel.state.value.session
+        assertEquals(0, session?.currentIndex)
+        assertEquals(0, session?.score)
+        coVerify(exactly = 2) { quoteRepo.randomQuotes(QUIZ_SIZE) }
     }
 }
