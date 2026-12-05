@@ -14,8 +14,8 @@ object MockUsers {
 
     val candidate = User(
         id = 1,
-        username = "candidate",
-        password = "quiz2026",
+        username = "amal",
+        password = "2026",
         email = "candidate@famousquote.app",
         firstName = "Quiz",
         lastName = "Candidate",
