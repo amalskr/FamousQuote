@@ -1,5 +1,6 @@
 package com.flatrocktech.famousquote.presentation.quiz
 
+import androidx.lifecycle.SavedStateHandle
 import com.flatrocktech.famousquote.R
 import com.flatrocktech.famousquote.domain.model.DomainError
 import com.flatrocktech.famousquote.domain.model.Quote
@@ -36,11 +37,12 @@ class QuizViewModelTest {
     private val quotes = (1..QUIZ_SIZE).map { Quote(id = it, text = "Quote $it", author = "Author $it") }
 
     // Real quiz rules; Random always shows the real author in Binary mode, so Yes is correct
-    private fun viewModel() = QuizViewModel(quoteRepo, QuizEngine(quoteRepo, random))
+    private fun viewModel(savedState: SavedStateHandle = SavedStateHandle()) =
+        QuizViewModel(quoteRepo, QuizEngine(quoteRepo, random), savedState)
 
     // Opens the quiz and waits for the first question
-    private fun TestScope.openQuiz(): QuizViewModel {
-        val viewModel = viewModel()
+    private fun TestScope.openQuiz(savedState: SavedStateHandle = SavedStateHandle()): QuizViewModel {
+        val viewModel = viewModel(savedState)
         testScheduler.advanceUntilIdle()
         return viewModel
     }
@@ -382,5 +384,65 @@ class QuizViewModelTest {
         assertEquals(0, session?.currentIndex)
         assertEquals(0, session?.score)
         coVerify(exactly = 2) { quoteRepo.randomQuotes(QUIZ_SIZE) }
+    }
+
+    @Test
+    fun `quiz restored after process death shows the same question and score`() = runTest(dispatcher) {
+        // Arrange
+        val savedState = SavedStateHandle()
+        val before = openQuiz(savedState)
+        before.onIntent(QuizIntent.AnswerBinary(isYes = true))
+        before.onIntent(QuizIntent.NextQuestion)
+
+        // Act
+        val restored = openQuiz(savedState)
+
+        // Assert
+        assertEquals(before.state.value.session, restored.state.value.session)
+    }
+
+    @Test
+    fun `quiz restored after process death reopens the answer dialog`() = runTest(dispatcher) {
+        // Arrange
+        val savedState = SavedStateHandle()
+        val before = openQuiz(savedState)
+        before.onIntent(QuizIntent.AnswerBinary(isYes = false))
+
+        // Act
+        val restored = openQuiz(savedState)
+
+        // Assert
+        assertEquals(false, restored.state.value.lastAnswerCorrect)
+    }
+
+    @Test
+    fun `quiz restored after process death does not start a new session`() = runTest(dispatcher) {
+        // Arrange
+        val savedState = SavedStateHandle()
+        openQuiz(savedState)
+
+        // Act
+        openQuiz(savedState)
+
+        // Assert
+        coVerify(exactly = 1) { quoteRepo.syncQuotes() }
+        coVerify(exactly = 1) { quoteRepo.randomQuotes(QUIZ_SIZE) }
+    }
+
+    @Test
+    fun `OK on the restored dialog shows the next question`() = runTest(dispatcher) {
+        // Arrange
+        val savedState = SavedStateHandle()
+        openQuiz(savedState).onIntent(QuizIntent.AnswerBinary(isYes = true))
+        val restored = openQuiz(savedState)
+
+        // Act
+        restored.onIntent(QuizIntent.NextQuestion)
+
+        // Assert
+        val state = restored.state.value
+        assertEquals(1, state.session?.currentIndex)
+        assertEquals(1, state.session?.score)
+        assertNull(state.lastAnswerCorrect)
     }
 }

@@ -132,7 +132,7 @@
 - [x] Correct and wrong answer dialogs
 - [x] OK shows next question
 - [x] Fast repeated taps register one answer
-- [ ] Save progress and open dialog for process death
+- [x] Save progress and open dialog for process death
 - [ ] Results screen with score and Start again
 - [ ] Save sessions played and best score (`StatsRepository` from #5)
 - [ ] Session complete emits `QuizCompleted` event
@@ -141,7 +141,7 @@
 - [ ] Quiz restarts on `QuizRestarted`
 ### Tests
 - [ ] Quiz logic: no repeats, binary and multiple choice questions, scoring
-- [ ] Quiz ViewModel: single answer on fast taps, restore after process death
+- [x] Quiz ViewModel: single answer on fast taps, restore after process death
 - [ ] Quote sync: all pages saved, failure and retry
 
 ## 7. Tab 2: Settings

@@ -1,10 +1,12 @@
 package com.flatrocktech.famousquote.presentation.quiz
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.flatrocktech.famousquote.R
 import com.flatrocktech.famousquote.domain.model.DomainError
 import com.flatrocktech.famousquote.domain.model.Question
+import com.flatrocktech.famousquote.domain.model.QuizSession
 import com.flatrocktech.famousquote.domain.quiz.QuizEngine
 import com.flatrocktech.famousquote.domain.repository.QuoteRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,17 +14,21 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 
 class QuizViewModel(
     private val quoteRepo: QuoteRepository,
     private val quizEngine: QuizEngine,
+    private val savedState: SavedStateHandle,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(QuizState())
     val state: StateFlow<QuizState> = _state.asStateFlow()
 
+    // A quiz saved before process death comes back as it was; otherwise sync and start a new one
     init {
-        syncQuotes()
+        val saved = savedQuiz()
+        if (saved != null) restore(saved) else syncQuotes()
     }
 
     fun onIntent(intent: QuizIntent) {
@@ -55,7 +61,8 @@ class QuizViewModel(
 
     private suspend fun startSession() {
         val session = quizEngine.startSession(_state.value.mode)
-        _state.update { it.copy(isSyncing = false, session = session, lastAnswerCorrect = null) }
+        _state.update { it.copy(isSyncing = false) }
+        showQuiz(session, lastAnswerCorrect = null)
     }
 
     private fun answerBinary(isYes: Boolean) {
@@ -76,7 +83,8 @@ class QuizViewModel(
     }
 
     private fun showAnswer(isCorrect: Boolean) {
-        _state.update { it.copy(lastAnswerCorrect = isCorrect) }
+        val session = _state.value.session ?: return
+        showQuiz(session, lastAnswerCorrect = isCorrect)
     }
 
     // OK in the dialog: saves the answer and shows the next question or the results
@@ -86,12 +94,31 @@ class QuizViewModel(
         val isCorrect = state.lastAnswerCorrect ?: return
 
         val next = quizEngine.recordAnswer(session, isCorrect)
-        _state.update { it.copy(session = next, lastAnswerCorrect = null) }
+        showQuiz(next, lastAnswerCorrect = null)
+    }
+
+    // Shows the quiz and saves it, so progress and an open dialog survive process death
+    private fun showQuiz(session: QuizSession, lastAnswerCorrect: Boolean?) {
+        _state.update { it.copy(session = session, lastAnswerCorrect = lastAnswerCorrect) }
+        savedState[KEY_QUIZ] = Json.encodeToString(session.toSaved(lastAnswerCorrect))
+    }
+
+    private fun restore(saved: SavedQuiz) {
+        _state.update { it.copy(session = saved.toSession(), lastAnswerCorrect = saved.lastAnswerCorrect) }
+    }
+
+    private fun savedQuiz(): SavedQuiz? {
+        val json = savedState.get<String>(KEY_QUIZ) ?: return null
+        return Json.decodeFromString<SavedQuiz>(json)
     }
 
     private fun Throwable.toMessage(): Int = when (this) {
         DomainError.NoConnection -> R.string.quiz_error_no_connection
         DomainError.ServerError -> R.string.quiz_error_server
         else -> R.string.quiz_error_unknown
+    }
+
+    private companion object {
+        const val KEY_QUIZ = "quiz"
     }
 }
