@@ -4,6 +4,9 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
+import androidx.room.Room
+import com.flatrocktech.famousquote.data.local.AppDatabase
+import com.flatrocktech.famousquote.data.local.DATABASE_NAME
 import com.flatrocktech.famousquote.data.local.token.EncryptedTokenStorage
 import com.flatrocktech.famousquote.data.local.token.KeystoreTokenCipher
 import com.flatrocktech.famousquote.data.local.token.TokenCipher
@@ -23,6 +26,10 @@ private val AUTH_DATA_STORE = named("authDataStore")
 // Network, database, storage and repository implementations
 val dataModule = module {
     single(AUTH_DATA_STORE) { androidContext().authDataStore }
+    single {
+        Room.databaseBuilder(androidContext(), AppDatabase::class.java, DATABASE_NAME).build()
+    }
+    single { get<AppDatabase>().quoteDao() }
     single<TokenCipher> { KeystoreTokenCipher() }
     single<TokenStorage> { EncryptedTokenStorage(dataStore = get(AUTH_DATA_STORE), cipher = get()) }
     single<AuthRepository> { AuthRepositoryImpl(client = get(), tokenStorage = get()) }
