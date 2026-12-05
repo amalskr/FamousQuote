@@ -1,7 +1,10 @@
 package com.flatrocktech.famousquote.presentation.quiz
 
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import com.flatrocktech.famousquote.R
+import com.flatrocktech.famousquote.domain.event.AppEvent
+import com.flatrocktech.famousquote.domain.event.AppEventBus
 import com.flatrocktech.famousquote.domain.model.DomainError
 import com.flatrocktech.famousquote.domain.model.Quote
 import com.flatrocktech.famousquote.domain.quiz.QUIZ_SIZE
@@ -12,12 +15,16 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -27,6 +34,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 import kotlin.random.Random
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -36,11 +44,12 @@ class QuizViewModelTest {
     private val quoteRepo = mockk<QuoteRepository>()
     private val random = mockk<Random>()
     private val statsRepo = mockk<StatsRepository>()
+    private val eventBus = AppEventBus()
     private val quotes = (1..QUIZ_SIZE).map { Quote(id = it, text = "Quote $it", author = "Author $it") }
 
     // Real quiz rules; Random always shows the real author in Binary mode, so Yes is correct
     private fun viewModel(savedState: SavedStateHandle = SavedStateHandle()) =
-        QuizViewModel(quoteRepo, QuizEngine(quoteRepo, random), statsRepo, savedState)
+        QuizViewModel(quoteRepo, QuizEngine(quoteRepo, random), statsRepo, eventBus, savedState)
 
     // Opens the quiz and waits for the first question
     private fun TestScope.openQuiz(savedState: SavedStateHandle = SavedStateHandle()): QuizViewModel {
@@ -61,6 +70,7 @@ class QuizViewModelTest {
     @After
     fun tearDown() {
         Dispatchers.resetMain()
+        unmockkStatic(Log::class)
     }
 
     @Test
@@ -536,5 +546,94 @@ class QuizViewModelTest {
 
         // Assert
         coVerify(exactly = 1) { statsRepo.recordSession(any()) }
+    }
+
+    // Collects every app event sent while the test runs
+    private fun TestScope.collectEvents(): List<AppEvent> {
+        val events = mutableListOf<AppEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { eventBus.events.collect { events += it } }
+        return events
+    }
+
+    @Test
+    fun `finishing the quiz emits QuizCompleted once`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = openQuiz()
+        val events = collectEvents()
+
+        // Act
+        playWholeQuiz(viewModel)
+
+        // Assert
+        assertEquals(listOf(AppEvent.QuizCompleted), events)
+    }
+
+    @Test
+    fun `QuizCompleted is not emitted before OK on the last question`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = openQuiz()
+        val events = collectEvents()
+        repeat(QUIZ_SIZE - 1) {
+            viewModel.onIntent(QuizIntent.AnswerBinary(isYes = true))
+            viewModel.onIntent(QuizIntent.NextQuestion)
+        }
+
+        // Act
+        viewModel.onIntent(QuizIntent.AnswerBinary(isYes = true))
+        testScheduler.advanceUntilIdle()
+
+        // Assert
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun `double OK on the last question emits QuizCompleted once`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = openQuiz()
+        val events = collectEvents()
+        repeat(QUIZ_SIZE - 1) {
+            viewModel.onIntent(QuizIntent.AnswerBinary(isYes = true))
+            viewModel.onIntent(QuizIntent.NextQuestion)
+        }
+        viewModel.onIntent(QuizIntent.AnswerBinary(isYes = true))
+
+        // Act
+        viewModel.onIntent(QuizIntent.NextQuestion)
+        viewModel.onIntent(QuizIntent.NextQuestion)
+        testScheduler.advanceUntilIdle()
+
+        // Assert
+        assertEquals(listOf(AppEvent.QuizCompleted), events)
+    }
+
+    @Test
+    fun `restored finished quiz does not emit QuizCompleted again`() = runTest(dispatcher) {
+        // Arrange
+        val savedState = SavedStateHandle()
+        playWholeQuiz(openQuiz(savedState))
+        val events = collectEvents()
+
+        // Act
+        openQuiz(savedState)
+
+        // Assert
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun `QuizCompleted is emitted even when saving stats fails`() = runTest(dispatcher) {
+        // Arrange
+        coEvery { statsRepo.recordSession(any()) } throws IOException("disk full")
+        mockkStatic(Log::class)
+        every { Log.w(any(), any<String>(), any()) } returns 0
+        val viewModel = openQuiz()
+        val events = collectEvents()
+
+        // Act
+        playWholeQuiz(viewModel)
+
+        // Assert
+        assertEquals(listOf(AppEvent.QuizCompleted), events)
+        assertEquals(true, viewModel.state.value.session?.isFinished)
     }
 }

@@ -1,9 +1,12 @@
 package com.flatrocktech.famousquote.presentation.quiz
 
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.flatrocktech.famousquote.R
+import com.flatrocktech.famousquote.domain.event.AppEvent
+import com.flatrocktech.famousquote.domain.event.AppEventBus
 import com.flatrocktech.famousquote.domain.model.DomainError
 import com.flatrocktech.famousquote.domain.model.Question
 import com.flatrocktech.famousquote.domain.model.QuizSession
@@ -16,11 +19,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import java.io.IOException
 
 class QuizViewModel(
     private val quoteRepo: QuoteRepository,
     private val quizEngine: QuizEngine,
     private val statsRepo: StatsRepository,
+    private val eventBus: AppEventBus,
     private val savedState: SavedStateHandle,
 ) : ViewModel() {
 
@@ -97,12 +102,20 @@ class QuizViewModel(
 
         val next = quizEngine.recordAnswer(session, isCorrect)
         showQuiz(next, lastAnswerCorrect = null)
-        if (next.isFinished) saveStats(next.score)
+        if (next.isFinished) onQuizFinished(next.score)
     }
 
-    // Runs once per quiz: only the OK that finishes it gets here
-    private fun saveStats(score: Int) {
-        viewModelScope.launch { statsRepo.recordSession(score) }
+    // Runs once per quiz: saves stats, then sends QuizCompleted even if saving fails
+    private fun onQuizFinished(score: Int) {
+        viewModelScope.launch {
+            try {
+                statsRepo.recordSession(score)
+            } catch (e: IOException) {
+                Log.w(TAG, "Could not save quiz stats", e)
+            } finally {
+                eventBus.emit(AppEvent.QuizCompleted)
+            }
+        }
     }
 
     // Shows the quiz and saves it, so progress and an open dialog survive process death
@@ -128,5 +141,6 @@ class QuizViewModel(
 
     private companion object {
         const val KEY_QUIZ = "quiz"
+        const val TAG = "QuizViewModel"
     }
 }

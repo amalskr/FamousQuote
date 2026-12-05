@@ -135,7 +135,7 @@
 - [x] Save progress and open dialog for process death
 - [x] Results screen with score and Start again
 - [x] Save sessions played and best score (`StatsRepository` from #5)
-- [ ] Session complete emits `QuizCompleted` event
+- [x] Session complete emits `QuizCompleted` event
 ### Session events
 - [ ] Quiz discards progress on `Logout` and `SessionExpired`
 - [ ] Quiz restarts on `QuizRestarted`
