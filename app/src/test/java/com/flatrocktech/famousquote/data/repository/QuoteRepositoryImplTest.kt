@@ -1,6 +1,7 @@
 package com.flatrocktech.famousquote.data.repository
 
 import com.flatrocktech.famousquote.data.local.quote.InMemoryQuoteDao
+import com.flatrocktech.famousquote.data.local.quote.InMemoryQuoteSyncStorage
 import com.flatrocktech.famousquote.data.local.quote.QuoteEntity
 import com.flatrocktech.famousquote.data.local.token.AuthTokens
 import com.flatrocktech.famousquote.data.local.token.InMemoryTokenStorage
@@ -25,6 +26,7 @@ import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
@@ -36,6 +38,7 @@ class QuoteRepositoryImplTest {
 
     private val tokenStorage = InMemoryTokenStorage()
     private val quoteDao = InMemoryQuoteDao()
+    private val syncStorage = InMemoryQuoteSyncStorage()
     private val requests = mutableListOf<HttpRequestData>()
 
     private fun client(
@@ -68,7 +71,7 @@ class QuoteRepositoryImplTest {
         )
     }
 
-    private fun repository(client: HttpClient) = QuoteRepositoryImpl(client, quoteDao)
+    private fun repository(client: HttpClient) = QuoteRepositoryImpl(client, quoteDao, syncStorage)
 
     private val pagingClient get() = client { servePage(it) }
 
@@ -157,16 +160,58 @@ class QuoteRepositoryImplTest {
     }
 
     @Test
-    fun `sync twice keeps one row per quote`() = runTest {
+    fun `completed sync is marked as synced`() = runTest {
+        // Arrange
+        val repository = repository(pagingClient)
+
+        // Act
+        repository.syncQuotes()
+
+        // Assert
+        assertTrue(syncStorage.isSynced())
+    }
+
+    @Test
+    fun `sync after a completed sync makes no calls`() = runTest {
         // Arrange
         val repository = repository(pagingClient)
         repository.syncQuotes()
+        requests.clear()
+
+        // Act
+        val result = repository.syncQuotes()
+
+        // Assert
+        assertTrue(result.isSuccess)
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test
+    fun `already synced skips the server even with no connection`() = runTest {
+        // Arrange
+        syncStorage.setSynced(true)
+        val repository = repository(client { throw IOException("offline") })
+
+        // Act
+        val result = repository.syncQuotes()
+
+        // Assert
+        assertTrue(result.isSuccess)
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test
+    fun `quotes left by a failed sync do not count as synced`() = runTest {
+        // Arrange
+        quoteDao.upsertAll(storedQuotes.take(30))
+        val repository = repository(pagingClient)
 
         // Act
         repository.syncQuotes()
 
         // Assert
         assertEquals(storedQuotes, quoteDao.all)
+        assertTrue(syncStorage.isSynced())
     }
 
     @Test
@@ -206,6 +251,21 @@ class QuoteRepositoryImplTest {
 
         // Assert
         assertEquals(storedQuotes.take(60), quoteDao.all)
+    }
+
+    @Test
+    fun `failed page is not marked as synced`() = runTest {
+        // Arrange
+        val repository = repository(client { request ->
+            if (request.url.parameters["skip"] == "60") respond("", HttpStatusCode.InternalServerError)
+            else servePage(request)
+        })
+
+        // Act
+        repository.syncQuotes()
+
+        // Assert
+        assertFalse(syncStorage.isSynced())
     }
 
     @Test

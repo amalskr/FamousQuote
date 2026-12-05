@@ -115,7 +115,7 @@
 ### Local data and sync (offline first)
 - [x] Room: quote entity, DAO, database
 - [x] `QuoteRepository`: download all pages from `/quotes` into Room
-- [ ] Sync after login when Room is empty, skip when already synced
+- [x] Sync after login when Room is empty, skip when already synced
 - [ ] Failed page (500, no connection) stops sync safely, Retry continues
 - [ ] First launch without connection: clear error with Retry
 - [ ] Quiz reads quotes only from Room, works fully offline after first sync

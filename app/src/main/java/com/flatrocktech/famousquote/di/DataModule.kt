@@ -7,6 +7,8 @@ import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
 import com.flatrocktech.famousquote.data.local.AppDatabase
 import com.flatrocktech.famousquote.data.local.DATABASE_NAME
+import com.flatrocktech.famousquote.data.local.quote.DataStoreQuoteSyncStorage
+import com.flatrocktech.famousquote.data.local.quote.QuoteSyncStorage
 import com.flatrocktech.famousquote.data.local.token.EncryptedTokenStorage
 import com.flatrocktech.famousquote.data.local.token.KeystoreTokenCipher
 import com.flatrocktech.famousquote.data.local.token.TokenCipher
@@ -23,7 +25,10 @@ import org.koin.dsl.module
 
 private val Context.authDataStore: DataStore<Preferences> by preferencesDataStore(name = "auth_tokens")
 
+private val Context.quoteSyncDataStore: DataStore<Preferences> by preferencesDataStore(name = "quote_sync")
+
 private val AUTH_DATA_STORE = named("authDataStore")
+private val QUOTE_SYNC_DATA_STORE = named("quoteSyncDataStore")
 
 // Network, database, storage and repository implementations
 val dataModule = module {
@@ -32,9 +37,11 @@ val dataModule = module {
         Room.databaseBuilder(androidContext(), AppDatabase::class.java, DATABASE_NAME).build()
     }
     single { get<AppDatabase>().quoteDao() }
+    single(QUOTE_SYNC_DATA_STORE) { androidContext().quoteSyncDataStore }
+    single<QuoteSyncStorage> { DataStoreQuoteSyncStorage(dataStore = get(QUOTE_SYNC_DATA_STORE)) }
     single<TokenCipher> { KeystoreTokenCipher() }
     single<TokenStorage> { EncryptedTokenStorage(dataStore = get(AUTH_DATA_STORE), cipher = get()) }
     single<AuthRepository> { AuthRepositoryImpl(client = get(), tokenStorage = get()) }
     single<ProfileRepository> { ProfileRepositoryImpl(client = get()) }
-    single<QuoteRepository> { QuoteRepositoryImpl(client = get(), quoteDao = get()) }
+    single<QuoteRepository> { QuoteRepositoryImpl(client = get(), quoteDao = get(), syncStorage = get()) }
 }
