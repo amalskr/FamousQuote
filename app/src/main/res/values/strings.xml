@@ -38,4 +38,7 @@
     <string name="answer_correct">Correct! The right answer is: %s</string>
     <string name="answer_wrong">Sorry, you are wrong! The right answer is: %s</string>
     <string name="ok">OK</string>
+    <string name="quiz_results_title">Quiz complete</string>
+    <string name="quiz_results_score">%1$d / %2$d</string>
+    <string name="quiz_start_again">Start again</string>
 </resources>

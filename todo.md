@@ -133,7 +133,7 @@
 - [x] OK shows next question
 - [x] Fast repeated taps register one answer
 - [x] Save progress and open dialog for process death
-- [ ] Results screen with score and Start again
+- [x] Results screen with score and Start again
 - [ ] Save sessions played and best score (`StatsRepository` from #5)
 - [ ] Session complete emits `QuizCompleted` event
 ### Session events

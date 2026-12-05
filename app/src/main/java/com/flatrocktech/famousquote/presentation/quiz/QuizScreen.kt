@@ -49,6 +49,12 @@ private fun QuizContent(state: QuizState, onIntent: (QuizIntent) -> Unit, modifi
             onRetry = { onIntent(QuizIntent.Retry) },
             modifier = modifier,
         )
+        session != null && session.isFinished -> QuizResults(
+            score = session.score,
+            total = session.questions.size,
+            onStartAgain = { onIntent(QuizIntent.StartAgain) },
+            modifier = modifier,
+        )
         session != null && question != null -> QuestionForMode(
             mode = session.mode,
             question = question,

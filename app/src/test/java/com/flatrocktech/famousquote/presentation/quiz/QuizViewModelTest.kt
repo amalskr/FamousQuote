@@ -430,6 +430,25 @@ class QuizViewModelTest {
     }
 
     @Test
+    fun `quiz restored after process death on the results screen stays finished`() = runTest(dispatcher) {
+        // Arrange
+        val savedState = SavedStateHandle()
+        val before = openQuiz(savedState)
+        repeat(QUIZ_SIZE) {
+            before.onIntent(QuizIntent.AnswerBinary(isYes = true))
+            before.onIntent(QuizIntent.NextQuestion)
+        }
+
+        // Act
+        val restored = openQuiz(savedState)
+
+        // Assert
+        val session = restored.state.value.session
+        assertEquals(true, session?.isFinished)
+        assertEquals(QUIZ_SIZE, session?.score)
+    }
+
+    @Test
     fun `OK on the restored dialog shows the next question`() = runTest(dispatcher) {
         // Arrange
         val savedState = SavedStateHandle()
