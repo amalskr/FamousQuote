@@ -124,7 +124,7 @@
 - [x] Start session with 10 random quotes, no repeats
 - [x] Binary mode question: quote with an author, Yes/No if author is correct
 - [x] Multiple choice question: 3 authors, 1 correct
-- [ ] Score answers and finish after 10 questions
+- [x] Score answers and finish after 10 questions
 ### Quiz screen
 - [ ] Quiz contract and ViewModel (State, Intent, Effect)
 - [ ] Question UI for Binary mode

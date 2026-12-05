@@ -1,6 +1,8 @@
 package com.flatrocktech.famousquote.domain.quiz
 
+import com.flatrocktech.famousquote.domain.model.Question
 import com.flatrocktech.famousquote.domain.model.QuizMode
+import com.flatrocktech.famousquote.domain.model.QuizSession
 import com.flatrocktech.famousquote.domain.model.Quote
 import com.flatrocktech.famousquote.domain.repository.QuoteRepository
 import io.mockk.coEvery
@@ -9,6 +11,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -21,6 +24,10 @@ class QuizEngineTest {
 
     private val quoteRepo = mockk<QuoteRepository>()
     private val random = mockk<Random>()
+
+    private val realAuthorShown = Question(quote, authors = listOf(quote.author))
+    private val wrongAuthorShown = Question(quote, authors = listOf("Wrong Author"))
+    private val session = QuizSession(quotes.map { Question(it, authors = listOf(it.author)) })
 
     @Before
     fun setUp() {
@@ -132,5 +139,130 @@ class QuizEngineTest {
         // Assert
         val positions = session.questions.map { it.authors.indexOf(it.quote.author) }
         assertTrue(positions.any { it != 2 })
+    }
+
+    @Test
+    fun `binary Yes is correct when the real author is shown`() {
+        // Arrange
+        val engine = QuizEngine(quoteRepo, random)
+
+        // Act
+        val correct = engine.isCorrectBinary(realAuthorShown, isYes = true)
+
+        // Assert
+        assertTrue(correct)
+    }
+
+    @Test
+    fun `binary No is wrong when the real author is shown`() {
+        // Arrange
+        val engine = QuizEngine(quoteRepo, random)
+
+        // Act
+        val correct = engine.isCorrectBinary(realAuthorShown, isYes = false)
+
+        // Assert
+        assertFalse(correct)
+    }
+
+    @Test
+    fun `binary No is correct when a wrong author is shown`() {
+        // Arrange
+        val engine = QuizEngine(quoteRepo, random)
+
+        // Act
+        val correct = engine.isCorrectBinary(wrongAuthorShown, isYes = false)
+
+        // Assert
+        assertTrue(correct)
+    }
+
+    @Test
+    fun `binary Yes is wrong when a wrong author is shown`() {
+        // Arrange
+        val engine = QuizEngine(quoteRepo, random)
+
+        // Act
+        val correct = engine.isCorrectBinary(wrongAuthorShown, isYes = true)
+
+        // Assert
+        assertFalse(correct)
+    }
+
+    @Test
+    fun `multiple choice is correct for the real author`() {
+        // Arrange
+        val engine = QuizEngine(quoteRepo, random)
+
+        // Act
+        val correct = engine.isCorrectMultipleChoice(realAuthorShown, pickedAuthor = quote.author)
+
+        // Assert
+        assertTrue(correct)
+    }
+
+    @Test
+    fun `multiple choice is wrong for another author`() {
+        // Arrange
+        val engine = QuizEngine(quoteRepo, random)
+
+        // Act
+        val correct = engine.isCorrectMultipleChoice(realAuthorShown, pickedAuthor = "Wrong Author")
+
+        // Assert
+        assertFalse(correct)
+    }
+
+    @Test
+    fun `correct answer adds a point and moves to the next question`() {
+        // Arrange
+        val engine = QuizEngine(quoteRepo, random)
+
+        // Act
+        val next = engine.recordAnswer(session, isCorrect = true)
+
+        // Assert
+        assertEquals(1, next.currentIndex)
+        assertEquals(1, next.score)
+    }
+
+    @Test
+    fun `wrong answer moves on without a point`() {
+        // Arrange
+        val engine = QuizEngine(quoteRepo, random)
+
+        // Act
+        val next = engine.recordAnswer(session, isCorrect = false)
+
+        // Assert
+        assertEquals(1, next.currentIndex)
+        assertEquals(0, next.score)
+    }
+
+    @Test
+    fun `session finishes after 10 answers`() {
+        // Arrange
+        val engine = QuizEngine(quoteRepo, random)
+        val ninthAnswered = session.copy(currentIndex = QUIZ_SIZE - 1, score = 5)
+
+        // Act
+        val finished = engine.recordAnswer(ninthAnswered, isCorrect = true)
+
+        // Assert
+        assertTrue(finished.isFinished)
+        assertEquals(6, finished.score)
+    }
+
+    @Test
+    fun `answer after the session finished changes nothing`() {
+        // Arrange
+        val engine = QuizEngine(quoteRepo, random)
+        val finished = session.copy(currentIndex = QUIZ_SIZE, score = 7)
+
+        // Act
+        val after = engine.recordAnswer(finished, isCorrect = true)
+
+        // Assert
+        assertEquals(finished, after)
     }
 }
