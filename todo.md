@@ -121,9 +121,9 @@
 - [x] Quiz reads quotes only from Room, works fully offline after first sync
 ### Quiz logic (domain)
 - [x] Quiz models: question, answer options, session, result
-- [ ] Start session with 10 random quotes, no repeats
-- [ ] Binary mode question: quote with an author, Yes/No if author is correct
-- [ ] Multiple choice question: 3 authors, 1 correct
+- [x] Start session with 10 random quotes, no repeats
+- [x] Binary mode question: quote with an author, Yes/No if author is correct
+- [x] Multiple choice question: 3 authors, 1 correct
 - [ ] Score answers and finish after 10 questions
 ### Quiz screen
 - [ ] Quiz contract and ViewModel (State, Intent, Effect)
