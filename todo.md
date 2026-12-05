@@ -120,7 +120,7 @@
 - [x] First launch without connection: clear error with Retry
 - [x] Quiz reads quotes only from Room, works fully offline after first sync
 ### Quiz logic (domain)
-- [ ] Quiz models: question, answer options, session, result
+- [x] Quiz models: question, answer options, session, result
 - [ ] Start session with 10 random quotes, no repeats
 - [ ] Binary mode question: quote with an author, Yes/No if author is correct
 - [ ] Multiple choice question: 3 authors, 1 correct
