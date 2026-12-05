@@ -127,7 +127,7 @@
 - [x] Score answers and finish after 10 questions
 ### Quiz screen
 - [x] Quiz contract and ViewModel (State, Intent, Effect)
-- [ ] Question UI for Binary mode
+- [x] Question UI for Binary mode
 - [ ] Question UI for Multiple choice mode
 - [ ] Correct and wrong answer dialogs
 - [ ] OK shows next question

@@ -34,6 +34,9 @@ fun QuizScreen(modifier: Modifier = Modifier, quizVm: QuizViewModel = koinViewMo
 
 @Composable
 private fun QuizContent(state: QuizState, onIntent: (QuizIntent) -> Unit, modifier: Modifier = Modifier) {
+    val session = state.session
+    val question = session?.currentQuestion
+
     when {
         state.isSyncing -> Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
@@ -41,6 +44,13 @@ private fun QuizContent(state: QuizState, onIntent: (QuizIntent) -> Unit, modifi
         state.syncError != null -> SyncError(
             message = state.syncError,
             onRetry = { onIntent(QuizIntent.Retry) },
+            modifier = modifier,
+        )
+        session != null && question != null -> BinaryQuestion(
+            question = question,
+            number = session.currentIndex + 1,
+            total = session.questions.size,
+            onAnswer = { isYes -> onIntent(QuizIntent.AnswerBinary(isYes)) },
             modifier = modifier,
         )
         else -> EmptyTabScreen(

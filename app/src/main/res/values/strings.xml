@@ -29,4 +29,9 @@
     <string name="quiz_error_no_connection">No internet connection. Quotes are downloaded once before the first quiz, then it works offline. Connect and tap Retry.</string>
     <string name="quiz_error_server">Something went wrong on our side while downloading quotes. Please tap Retry.</string>
     <string name="quiz_error_unknown">Could not download quotes. Please tap Retry.</string>
+    <string name="quiz_progress">Question %1$d of %2$d</string>
+    <string name="quiz_quote">“%1$s”</string>
+    <string name="quiz_binary_question">Is it by %1$s?</string>
+    <string name="quiz_yes">Yes</string>
+    <string name="quiz_no">No</string>
 </resources>
