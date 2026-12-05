@@ -110,8 +110,8 @@
 ### Mock quotes API
 - [x] Bundle 100+ quotes as JSON in assets (`id`, `quote`, `author`)
 - [x] Quotes DTOs: quote, quotes page (quotes, total, skip, limit)
-- [ ] `GET /quotes?limit=&skip=` with Bearer check: returns paged quotes
-- [ ] Mock tests: paging, 401 without token
+- [x] `GET /quotes?limit=&skip=` with Bearer check: returns paged quotes
+- [x] Mock tests: paging, 401 without token
 ### Local data and sync (offline first)
 - [ ] Room: quote entity, DAO, database
 - [ ] `QuoteRepository`: download all pages from `/quotes` into Room

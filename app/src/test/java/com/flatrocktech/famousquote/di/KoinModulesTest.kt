@@ -18,10 +18,10 @@ class KoinModulesTest {
     fun `all app modules resolve`() {
         // Arrange
         val modules = module { includes(appModules) }
-        // Built inside their definitions, not resolved from Koin: HttpClient engine, mock routes
+        // Built inside their definitions, not resolved from Koin: HttpClient engine, mock routes, quotes file loader
         val extraTypes = listOf(
             Context::class, SavedStateHandle::class,
-            HttpClientEngine::class, MockRoute::class,
+            HttpClientEngine::class, MockRoute::class, Function0::class,
         )
 
         // Act
