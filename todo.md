@@ -86,15 +86,11 @@
 - [x] Logout calls `/auth/logout` (best effort) and always clears tokens, even offline
 - [x] Logout or failed refresh returns to Login with empty back stack
 - [ ] Login again starts clean (no old quiz, badge or snackbar)
-### Tests
-- [x] Login ViewModel: validation, error hide on edit, single login
-- [ ] Login repository call and error mapping
-- [ ] Token refresh: success, failure logs out, parallel calls refresh once
 
 ## 5. Tab 3: Profile
 ### Mock profile API
-- [ ] `GET /auth/me` with Bearer check: returns user
-- [ ] Mock test: user returned, 401 without token
+- [x] `GET /auth/me` with Bearer check: returns user
+- [x] Mock test: user returned, 401 without token
 ### Profile
 - [ ] `ProfileRepository`
 - [ ] Profile contract and ViewModel

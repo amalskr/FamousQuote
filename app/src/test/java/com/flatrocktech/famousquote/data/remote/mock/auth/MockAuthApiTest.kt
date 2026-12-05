@@ -2,6 +2,7 @@ package com.flatrocktech.famousquote.data.remote.mock.auth
 
 import com.flatrocktech.famousquote.data.remote.dto.LoginResponseDto
 import com.flatrocktech.famousquote.data.remote.dto.RefreshResponseDto
+import com.flatrocktech.famousquote.data.remote.dto.UserDto
 import com.flatrocktech.famousquote.data.remote.mock.MOCK_HOST
 import com.flatrocktech.famousquote.data.remote.mock.MockInterceptor
 import com.flatrocktech.famousquote.data.remote.networkJson
@@ -301,6 +302,107 @@ class MockAuthApiTest {
         val request = Request.Builder()
             .url("https://$MOCK_HOST/auth/logout")
             .post("".toRequestBody("application/json".toMediaType()))
+            .apply { bearer?.let { header("Authorization", "Bearer $it") } }
+            .build()
+        return client.newCall(request).execute().use { Reply(it.code, it.body.string()) }
+    }
+
+    @Test
+    fun `me with a valid access token returns 200`() {
+        // Arrange
+        val tokens = tokenStore.issue(MockUsers.candidate.id)
+
+        // Act
+        val reply = getMe(bearer = tokens.accessToken)
+
+        // Assert
+        assertEquals(200, reply.code)
+    }
+
+    @Test
+    fun `me returns the token user`() {
+        // Arrange
+        val tokens = tokenStore.issue(MockUsers.candidate.id)
+
+        // Act
+        val reply = getMe(bearer = tokens.accessToken)
+
+        // Assert
+        val candidate = MockUsers.candidate
+        val expected = UserDto(
+            id = candidate.id,
+            username = candidate.username,
+            email = candidate.email,
+            firstName = candidate.firstName,
+            lastName = candidate.lastName,
+        )
+        assertEquals(expected, networkJson.decodeFromString<UserDto>(reply.body))
+    }
+
+    @Test
+    fun `me never contains the password`() {
+        // Arrange
+        val tokens = tokenStore.issue(MockUsers.candidate.id)
+
+        // Act
+        val reply = getMe(bearer = tokens.accessToken)
+
+        // Assert
+        assertFalse(reply.body.contains("\"password\""))
+    }
+
+    @Test
+    fun `me without a token returns 401`() {
+        // Arrange
+        val bearer: String? = null
+
+        // Act
+        val reply = getMe(bearer)
+
+        // Assert
+        assertEquals(Reply(401, """{"message":"Invalid or expired access token"}"""), reply)
+    }
+
+    @Test
+    fun `me with an expired access token returns 401`() {
+        // Arrange
+        val tokens = tokenStore.issue(MockUsers.candidate.id)
+        clock += ACCESS_TOKEN_LIFETIME_MS
+
+        // Act
+        val reply = getMe(bearer = tokens.accessToken)
+
+        // Assert
+        assertEquals(401, reply.code)
+    }
+
+    @Test
+    fun `me with a refresh token returns 401`() {
+        // Arrange
+        val tokens = tokenStore.issue(MockUsers.candidate.id)
+
+        // Act
+        val reply = getMe(bearer = tokens.refreshToken)
+
+        // Assert
+        assertEquals(401, reply.code)
+    }
+
+    @Test
+    fun `POST me is not a route`() {
+        // Arrange
+        val body = ""
+
+        // Act
+        val reply = post("/auth/me", body)
+
+        // Assert
+        assertEquals(404, reply.code)
+    }
+
+    private fun getMe(bearer: String?): Reply {
+        val request = Request.Builder()
+            .url("https://$MOCK_HOST/auth/me")
             .apply { bearer?.let { header("Authorization", "Bearer $it") } }
             .build()
         return client.newCall(request).execute().use { Reply(it.code, it.body.string()) }
