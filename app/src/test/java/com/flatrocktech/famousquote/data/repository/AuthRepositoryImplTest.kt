@@ -182,6 +182,47 @@ class AuthRepositoryImplTest {
     }
 
     @Test
+    fun `logout posts to auth logout with the access token`() = runTest {
+        // Arrange
+        tokenStorage.save(AuthTokens("access-1", "refresh-1"))
+        val repository = repository(clientReturning(HttpStatusCode.NoContent))
+
+        // Act
+        repository.logout()
+
+        // Assert
+        assertEquals(HttpMethod.Post, lastRequest?.method)
+        assertEquals("/auth/logout", lastRequest?.url?.encodedPath)
+        assertEquals("Bearer access-1", lastRequest?.headers?.get(HttpHeaders.Authorization))
+    }
+
+    @Test
+    fun `logout clears tokens when the server fails`() = runTest {
+        // Arrange
+        tokenStorage.save(AuthTokens("access-1", "refresh-1"))
+        val repository = repository(clientReturning(HttpStatusCode.InternalServerError))
+
+        // Act
+        repository.logout()
+
+        // Assert
+        assertNull(tokenStorage.saved)
+    }
+
+    @Test
+    fun `logout clears tokens when offline`() = runTest {
+        // Arrange
+        tokenStorage.save(AuthTokens("access-1", "refresh-1"))
+        val repository = repository(client { throw IOException("offline") })
+
+        // Act
+        repository.logout()
+
+        // Assert
+        assertNull(tokenStorage.saved)
+    }
+
+    @Test
     fun `logged in when tokens are saved`() = runTest {
         // Arrange
         tokenStorage.save(AuthTokens("access-1", "refresh-1"))

@@ -55,6 +55,7 @@
 - [x] `POST /auth/login`: valid user returns user, access token, refresh token; anything else 401
 - [x] `POST /auth/refresh`: valid refresh token returns new access and refresh token; others 401
 - [x] Bearer check helper: missing or expired access token returns 401
+- [x] `POST /auth/logout` with Bearer check: 204, missing or expired token 401
 - [x] Mock tests: login success, wrong credentials 401, token expiry, refresh
 ### Domain
 - [x] Domain errors (no HTTP types) and `User` model
@@ -82,8 +83,8 @@
 - [x] Logged in user skips Login on next launch (with #2 session check)
 ### Logout behaviour
 - [x] App event bus in `domain/event` (Logout, SessionExpired, QuizRestarted, QuizCompleted)
-- [ ] Logout clears tokens
-- [ ] Logout or failed refresh returns to Login with empty back stack
+- [x] Logout calls `/auth/logout` (best effort) and always clears tokens, even offline
+- [x] Logout or failed refresh returns to Login with empty back stack
 - [ ] Login again starts clean (no old quiz, badge or snackbar)
 ### Tests
 - [x] Login ViewModel: validation, error hide on edit, single login
@@ -100,7 +101,7 @@
 - [ ] Show username, email, first and last name with loading and error
 - [ ] `StatsRepository` (DataStore): sessions played and best score
 - [ ] Show sessions played and best score (0 until quizzes are played in #6)
-- [ ] Logout button with confirmation dialog (emits `Logout`)
+- [x] Logout button with confirmation dialog (emits `Logout`)
 ### Badge
 - [ ] Badge on Profile tab after `QuizCompleted` (event sent from #6 Quiz)
 - [ ] Clear badge when Profile tab opens, badge survives process death

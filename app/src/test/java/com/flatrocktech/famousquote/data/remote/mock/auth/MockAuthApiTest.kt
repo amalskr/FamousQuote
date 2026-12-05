@@ -259,4 +259,50 @@ class MockAuthApiTest {
         // Assert
         assertEquals(404, code)
     }
+
+    @Test
+    fun `logout with a valid access token returns 204`() {
+        // Arrange
+        val tokens = tokenStore.issue(MockUsers.candidate.id)
+
+        // Act
+        val reply = postLogout(bearer = tokens.accessToken)
+
+        // Assert
+        assertEquals(204, reply.code)
+    }
+
+    @Test
+    fun `logout without a token returns 401`() {
+        // Arrange
+        val bearer: String? = null
+
+        // Act
+        val reply = postLogout(bearer)
+
+        // Assert
+        assertEquals(401, reply.code)
+    }
+
+    @Test
+    fun `logout with an expired access token returns 401`() {
+        // Arrange
+        val tokens = tokenStore.issue(MockUsers.candidate.id)
+        clock += ACCESS_TOKEN_LIFETIME_MS
+
+        // Act
+        val reply = postLogout(bearer = tokens.accessToken)
+
+        // Assert
+        assertEquals(401, reply.code)
+    }
+
+    private fun postLogout(bearer: String?): Reply {
+        val request = Request.Builder()
+            .url("https://$MOCK_HOST/auth/logout")
+            .post("".toRequestBody("application/json".toMediaType()))
+            .apply { bearer?.let { header("Authorization", "Bearer $it") } }
+            .build()
+        return client.newCall(request).execute().use { Reply(it.code, it.body.string()) }
+    }
 }

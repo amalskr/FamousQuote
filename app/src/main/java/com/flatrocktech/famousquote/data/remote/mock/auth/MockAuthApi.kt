@@ -22,6 +22,7 @@ class MockAuthApi(
     val routes: List<MockRoute> = listOf(
         MockRoute("POST", "/auth/login", ::login),
         MockRoute("POST", "/auth/refresh", ::refresh),
+        MockRoute("POST", "/auth/logout", ::logout),
     )
 
     // Valid username and password return the user and both tokens, anything else 401
@@ -53,6 +54,10 @@ class MockAuthApi(
         )
         return MockResponse(200, json.encodeToString(response))
     }
+
+    // Valid Bearer access token returns 204, anything else 401. Tokens are stateless, so nothing is revoked
+    private fun logout(request: Request): MockResponse =
+        tokenStore.withBearer(request) { MockResponse(204) }
 
     // Request body as T, null when missing or malformed
     private inline fun <reified T> Request.decode(): T? = runCatching {

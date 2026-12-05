@@ -44,6 +44,7 @@ class AuthRepositoryImpl(
 
     // Also drops the token Ktor has cached, so no request goes out with the old session
     override suspend fun logout() {
+        safeApiCall<Unit> { client.post("auth/logout") }
         tokenStorage.clear()
         client.clearAuthTokens()
     }
