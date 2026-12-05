@@ -9,4 +9,8 @@
     <string name="login_username_error">Please enter your username</string>
     <string name="login_password_error">Please enter your password</string>
     <string name="login_button">Login</string>
+    <string name="login_error_no_connection">No internet connection. Please try again.</string>
+    <string name="login_error_wrong_credentials">Wrong username or password</string>
+    <string name="login_error_server">Something went wrong on our side. Please try again.</string>
+    <string name="login_error_unknown">Login failed. Please try again.</string>
 </resources>

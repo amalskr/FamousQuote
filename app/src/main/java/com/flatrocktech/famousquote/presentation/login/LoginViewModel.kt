@@ -2,6 +2,8 @@ package com.flatrocktech.famousquote.presentation.login
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.flatrocktech.famousquote.R
+import com.flatrocktech.famousquote.domain.model.DomainError
 import com.flatrocktech.famousquote.domain.repository.AuthRepository
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -33,8 +35,10 @@ class LoginViewModel(private val authRepo: AuthRepository) : ViewModel() {
         }
     }
 
-    // Both fields must be filled; each empty field shows its own error, then login runs
+    // Both fields must be filled; each empty field shows its own error, then login runs once
     private fun submit() {
+        if (_state.value.isLoading) return
+
         val current = _state.updateAndGet {
             it.copy(
                 showUsernameError = it.username.isBlank(),
@@ -43,13 +47,21 @@ class LoginViewModel(private val authRepo: AuthRepository) : ViewModel() {
         }
         if (current.showUsernameError || current.showPasswordError) return
 
+        _state.update { it.copy(isLoading = true) }
+
         viewModelScope.launch {
-            val res = authRepo.login(current.username.trim(), current.password)
-            res.onSuccess {
-                _effect.send(LoginEffect.LoggedIn)
-            }.onFailure {
-                //todo : show error message
-            }
+            authRepo.login(current.username.trim(), current.password)
+                .onSuccess { _effect.send(LoginEffect.LoggedIn) }
+                .onFailure { _effect.send(LoginEffect.ShowError(it.toMessage())) }
+
+            _state.update { it.copy(isLoading = false) }
         }
+    }
+
+    private fun Throwable.toMessage(): Int = when (this) {
+        DomainError.NoConnection -> R.string.login_error_no_connection
+        DomainError.WrongCredentials -> R.string.login_error_wrong_credentials
+        DomainError.ServerError -> R.string.login_error_server
+        else -> R.string.login_error_unknown
     }
 }

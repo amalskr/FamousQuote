@@ -1,5 +1,7 @@
 package com.flatrocktech.famousquote.presentation.login
 
+import com.flatrocktech.famousquote.R
+import com.flatrocktech.famousquote.domain.model.DomainError
 import com.flatrocktech.famousquote.domain.model.User
 import com.flatrocktech.famousquote.domain.repository.AuthRepository
 import io.mockk.coEvery
@@ -7,9 +9,11 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -193,5 +197,127 @@ class LoginViewModelTest {
 
         // Assert
         assertEquals(LoginEffect.LoggedIn, viewModel.effect.first())
+    }
+
+    @Test
+    fun `submit shows loading while login runs`() = runTest(dispatcher) {
+        // Arrange
+        fillValidForm()
+
+        // Act
+        viewModel.onIntent(LoginIntent.Submit)
+
+        // Assert
+        assertTrue(viewModel.state.value.isLoading)
+    }
+
+    @Test
+    fun `loading ends when login finishes`() = runTest(dispatcher) {
+        // Arrange
+        fillValidForm()
+
+        // Act
+        viewModel.onIntent(LoginIntent.Submit)
+        advanceUntilIdle()
+
+        // Assert
+        assertFalse(viewModel.state.value.isLoading)
+    }
+
+    @Test
+    fun `repeated taps trigger one login`() = runTest(dispatcher) {
+        // Arrange
+        coEvery { authRepo.login(any(), any()) } coAnswers {
+            delay(1_000)
+            Result.success(user)
+        }
+        fillValidForm()
+        viewModel.onIntent(LoginIntent.Submit)
+        runCurrent()
+
+        // Act
+        repeat(3) { viewModel.onIntent(LoginIntent.Submit) }
+        advanceUntilIdle()
+
+        // Assert
+        coVerify(exactly = 1) { authRepo.login(any(), any()) }
+    }
+
+    @Test
+    fun `no connection sends no connection message`() = runTest(dispatcher) {
+        // Arrange
+        coEvery { authRepo.login(any(), any()) } returns Result.failure(DomainError.NoConnection)
+        fillValidForm()
+
+        // Act
+        viewModel.onIntent(LoginIntent.Submit)
+        advanceUntilIdle()
+
+        // Assert
+        assertEquals(LoginEffect.ShowError(R.string.login_error_no_connection), viewModel.effect.first())
+    }
+
+    @Test
+    fun `wrong credentials sends wrong credentials message`() = runTest(dispatcher) {
+        // Arrange
+        coEvery { authRepo.login(any(), any()) } returns Result.failure(DomainError.WrongCredentials)
+        fillValidForm()
+
+        // Act
+        viewModel.onIntent(LoginIntent.Submit)
+        advanceUntilIdle()
+
+        // Assert
+        assertEquals(LoginEffect.ShowError(R.string.login_error_wrong_credentials), viewModel.effect.first())
+    }
+
+    @Test
+    fun `server error sends server error message`() = runTest(dispatcher) {
+        // Arrange
+        coEvery { authRepo.login(any(), any()) } returns Result.failure(DomainError.ServerError)
+        fillValidForm()
+
+        // Act
+        viewModel.onIntent(LoginIntent.Submit)
+        advanceUntilIdle()
+
+        // Assert
+        assertEquals(LoginEffect.ShowError(R.string.login_error_server), viewModel.effect.first())
+    }
+
+    @Test
+    fun `unknown error sends generic message`() = runTest(dispatcher) {
+        // Arrange
+        coEvery { authRepo.login(any(), any()) } returns Result.failure(DomainError.Unknown())
+        fillValidForm()
+
+        // Act
+        viewModel.onIntent(LoginIntent.Submit)
+        advanceUntilIdle()
+
+        // Assert
+        assertEquals(LoginEffect.ShowError(R.string.login_error_unknown), viewModel.effect.first())
+    }
+
+    @Test
+    fun `failed login keeps typed input and allows retry`() = runTest(dispatcher) {
+        // Arrange
+        coEvery { authRepo.login(any(), any()) } returns Result.failure(DomainError.ServerError)
+        fillValidForm()
+
+        // Act
+        viewModel.onIntent(LoginIntent.Submit)
+        advanceUntilIdle()
+
+        // Assert
+        assertEquals(
+            LoginState(username = "candidate", password = "quiz2026", isLoading = false),
+            viewModel.state.value,
+        )
+    }
+
+    private fun fillValidForm() {
+        viewModel.onIntent(LoginIntent.UsernameChanged("candidate"))
+        viewModel.onIntent(LoginIntent.PasswordChanged("quiz2026"))
     }
 }

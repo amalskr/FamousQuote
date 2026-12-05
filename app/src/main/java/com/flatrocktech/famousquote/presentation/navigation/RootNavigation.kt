@@ -23,7 +23,12 @@ fun RootNavigation(startRoute: NavKey) {
             rememberViewModelStoreNavEntryDecorator(),
         ),
         entryProvider = entryProvider {
-            entry<LoginRoute> { LoginScreen() }
+            entry<LoginRoute> {
+                LoginScreen(onLoggedIn = {
+                    backStack.clear()
+                    backStack.add(HomeRoute)
+                })
+            }
             entry<HomeRoute> { HomeScreen() }
         },
     )

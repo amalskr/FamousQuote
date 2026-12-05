@@ -1,5 +1,6 @@
 package com.flatrocktech.famousquote.presentation.login
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -7,20 +8,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -34,8 +40,23 @@ import com.flatrocktech.famousquote.presentation.theme.FieldErrorRed
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun LoginScreen(loginVm: LoginViewModel = koinViewModel()) {
+fun LoginScreen(onLoggedIn: () -> Unit, loginVm: LoginViewModel = koinViewModel()) {
+
     val state by loginVm.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val currentOnLoggedIn by rememberUpdatedState(onLoggedIn)
+
+    // One-time events: navigate on success, toast on failure
+    LaunchedEffect(loginVm) {
+        loginVm.effect.collect { effect ->
+            when (effect) {
+                is LoginEffect.LoggedIn -> currentOnLoggedIn()
+                is LoginEffect.ShowError ->
+                    Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     LoginContent(state = state, onIntent = loginVm::onIntent)
 }
 
@@ -67,6 +88,7 @@ private fun LoginContent(state: LoginState, onIntent: (LoginIntent) -> Unit) {
                 onValueChange = { onIntent(LoginIntent.UsernameChanged(it)) },
                 label = { Text(stringResource(R.string.login_username_hint)) },
                 singleLine = true,
+                enabled = !state.isLoading,
                 keyboardOptions = KeyboardOptions(
                     autoCorrectEnabled = false,
                     keyboardType = KeyboardType.Text,
@@ -81,6 +103,7 @@ private fun LoginContent(state: LoginState, onIntent: (LoginIntent) -> Unit) {
                 onValueChange = { onIntent(LoginIntent.PasswordChanged(it)) },
                 label = { Text(stringResource(R.string.login_password_hint)) },
                 singleLine = true,
+                enabled = !state.isLoading,
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { onIntent(LoginIntent.Submit) }),
@@ -90,9 +113,14 @@ private fun LoginContent(state: LoginState, onIntent: (LoginIntent) -> Unit) {
 
             Button(
                 onClick = { onIntent(LoginIntent.Submit) },
+                enabled = !state.isLoading,
                 modifier = fieldModifier.padding(top = 16.dp),
             ) {
-                Text(stringResource(R.string.login_button))
+                if (state.isLoading) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                } else {
+                    Text(stringResource(R.string.login_button))
+                }
             }
         }
     }
@@ -118,6 +146,14 @@ private fun FieldError(visible: Boolean, text: String) {
 private fun LoginContentPreview() {
     FamousQuoteTheme {
         LoginContent(state = LoginState(), onIntent = {})
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun LoginContentLoadingPreview() {
+    FamousQuoteTheme {
+        LoginContent(state = LoginState(username = "candidate", password = "quiz2026", isLoading = true), onIntent = {})
     }
 }
 
