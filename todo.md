@@ -118,7 +118,7 @@
 - [x] Sync after login when Room is empty, skip when already synced
 - [ ] Failed page (500, no connection) stops sync safely, Retry continues
 - [x] First launch without connection: clear error with Retry
-- [ ] Quiz reads quotes only from Room, works fully offline after first sync
+- [x] Quiz reads quotes only from Room, works fully offline after first sync
 ### Quiz logic (domain)
 - [ ] Quiz models: question, answer options, session, result
 - [ ] Start session with 10 random quotes, no repeats

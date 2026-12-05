@@ -11,6 +11,7 @@ import com.flatrocktech.famousquote.data.remote.installBearerAuth
 import com.flatrocktech.famousquote.data.remote.networkJson
 import com.flatrocktech.famousquote.domain.event.AppEventBus
 import com.flatrocktech.famousquote.domain.model.DomainError
+import com.flatrocktech.famousquote.domain.model.Quote
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -74,6 +75,8 @@ class QuoteRepositoryImplTest {
     private fun repository(client: HttpClient) = QuoteRepositoryImpl(client, quoteDao, syncStorage)
 
     private val pagingClient get() = client { servePage(it) }
+
+    private val offlineClient get() = client { throw IOException("offline") }
 
     @Test
     fun `sync stores every quote from all pages`() = runTest {
@@ -281,5 +284,60 @@ class QuoteRepositoryImplTest {
 
         // Assert
         assertEquals(listOf("0", "30"), requests.map { it.url.parameters["skip"] })
+    }
+
+    @Test
+    fun `random quotes are read from Room without network calls`() = runTest {
+        // Arrange
+        quoteDao.upsertAll(storedQuotes)
+        val repository = repository(offlineClient)
+
+        // Act
+        val quotes = repository.randomQuotes(10)
+
+        // Assert
+        assertEquals(10, quotes.size)
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test
+    fun `random quotes have no repeats`() = runTest {
+        // Arrange
+        quoteDao.upsertAll(storedQuotes)
+        val repository = repository(offlineClient)
+
+        // Act
+        val quotes = repository.randomQuotes(10)
+
+        // Assert
+        assertEquals(10, quotes.map { it.id }.distinct().size)
+    }
+
+    @Test
+    fun `random quotes map stored rows to domain quotes`() = runTest {
+        // Arrange
+        quoteDao.upsertAll(storedQuotes.take(1))
+        val repository = repository(offlineClient)
+
+        // Act
+        val quotes = repository.randomQuotes(10)
+
+        // Assert
+        assertEquals(listOf(Quote(id = 1, text = "Quote 1", author = "Author 1")), quotes)
+    }
+
+    @Test
+    fun `random authors exclude the given author and come from Room`() = runTest {
+        // Arrange
+        quoteDao.upsertAll(storedQuotes)
+        val repository = repository(offlineClient)
+
+        // Act
+        val authors = repository.randomAuthorsExcept("Author 1", 2)
+
+        // Assert
+        assertEquals(2, authors.distinct().size)
+        assertFalse("Author 1" in authors)
+        assertTrue(requests.isEmpty())
     }
 }

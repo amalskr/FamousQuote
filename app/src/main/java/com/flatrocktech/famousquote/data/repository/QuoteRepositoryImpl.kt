@@ -3,8 +3,10 @@ package com.flatrocktech.famousquote.data.repository
 import com.flatrocktech.famousquote.data.local.quote.QuoteDao
 import com.flatrocktech.famousquote.data.local.quote.QuoteSyncStorage
 import com.flatrocktech.famousquote.data.mapper.toEntity
+import com.flatrocktech.famousquote.data.mapper.toQuote
 import com.flatrocktech.famousquote.data.remote.dto.QuotesPageDto
 import com.flatrocktech.famousquote.data.remote.safeApiCall
+import com.flatrocktech.famousquote.domain.model.Quote
 import com.flatrocktech.famousquote.domain.repository.QuoteRepository
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -37,6 +39,15 @@ class QuoteRepositoryImpl(
                 return Result.success(Unit)
             }
         }
+    }
+
+    // Quiz reads never touch the network, so they work offline after the first sync
+    override suspend fun randomQuotes(count: Int): List<Quote> {
+        return quoteDao.randomQuotes(count).map { it.toQuote() }
+    }
+
+    override suspend fun randomAuthorsExcept(author: String, count: Int): List<String> {
+        return quoteDao.randomAuthorsExcept(author, count)
     }
 
     private suspend fun fetchPage(skip: Int): Result<QuotesPageDto> {
