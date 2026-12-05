@@ -79,7 +79,7 @@
 ### Navigation and session
 - [x] Show Login on first start
 - [x] Login success opens Main and clears back stack
-- [ ] Logged in user skips Login on next launch (with #2 session check)
+- [x] Logged in user skips Login on next launch (with #2 session check)
 ### Logout behaviour
 - [x] App event bus in `domain/event` (Logout, SessionExpired, QuizRestarted, QuizCompleted)
 - [ ] Logout clears tokens

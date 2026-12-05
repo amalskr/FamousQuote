@@ -194,6 +194,33 @@ class AuthRepositoryImplTest {
         assertTrue(loggedIn)
     }
 
+    // A new repository and client stand in for the next app launch, the token storage is kept
+    @Test
+    fun `login session is still there on next launch`() = runTest {
+        // Arrange
+        repository(clientReturning(HttpStatusCode.OK, loginJson)).login("candidate", "quiz2026")
+        val nextLaunch = repository(clientReturning(HttpStatusCode.OK))
+
+        // Act
+        val loggedIn = nextLaunch.isLoggedIn()
+
+        // Assert
+        assertTrue(loggedIn)
+    }
+
+    @Test
+    fun `failed login leaves user logged out on next launch`() = runTest {
+        // Arrange
+        repository(clientReturning(HttpStatusCode.Unauthorized)).login("candidate", "wrong")
+        val nextLaunch = repository(clientReturning(HttpStatusCode.OK))
+
+        // Act
+        val loggedIn = nextLaunch.isLoggedIn()
+
+        // Assert
+        assertFalse(loggedIn)
+    }
+
     @Test
     fun `not logged in when no tokens are saved`() = runTest {
         // Arrange
