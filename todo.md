@@ -92,7 +92,7 @@
 - [x] `GET /auth/me` with Bearer check: returns user
 - [x] Mock test: user returned, 401 without token
 ### Profile
-- [ ] `ProfileRepository`
+- [x] `ProfileRepository`
 - [ ] Profile contract and ViewModel
 - [ ] Show username, email, first and last name with loading and error
 - [ ] `StatsRepository` (DataStore): sessions played and best score
