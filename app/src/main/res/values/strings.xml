@@ -34,4 +34,5 @@
     <string name="quiz_binary_question">Is it by %1$s?</string>
     <string name="quiz_yes">Yes</string>
     <string name="quiz_no">No</string>
+    <string name="quiz_multiple_choice_question">Who said it?</string>
 </resources>

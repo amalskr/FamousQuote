@@ -22,6 +22,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flatrocktech.famousquote.R
+import com.flatrocktech.famousquote.domain.model.Question
+import com.flatrocktech.famousquote.domain.model.QuizMode
 import com.flatrocktech.famousquote.presentation.components.EmptyTabScreen
 import com.flatrocktech.famousquote.presentation.theme.FamousQuoteTheme
 import org.koin.compose.viewmodel.koinViewModel
@@ -46,17 +48,46 @@ private fun QuizContent(state: QuizState, onIntent: (QuizIntent) -> Unit, modifi
             onRetry = { onIntent(QuizIntent.Retry) },
             modifier = modifier,
         )
-        session != null && question != null -> BinaryQuestion(
+        session != null && question != null -> QuestionForMode(
+            mode = session.mode,
             question = question,
             number = session.currentIndex + 1,
             total = session.questions.size,
-            onAnswer = { isYes -> onIntent(QuizIntent.AnswerBinary(isYes)) },
+            onIntent = onIntent,
             modifier = modifier,
         )
         else -> EmptyTabScreen(
             title = stringResource(R.string.tab_quiz),
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = modifier,
+        )
+    }
+}
+
+// Picks the screen by the session's mode, not the Settings mode
+@Composable
+private fun QuestionForMode(
+    mode: QuizMode,
+    question: Question,
+    number: Int,
+    total: Int,
+    onIntent: (QuizIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    when (mode) {
+        QuizMode.Binary -> BinaryQuestion(
+            question = question,
+            number = number,
+            total = total,
+            onAnswer = { isYes -> onIntent(QuizIntent.AnswerBinary(isYes)) },
+            modifier = modifier,
+        )
+        QuizMode.MultipleChoice -> MultipleChoiceQuestion(
+            question = question,
+            number = number,
+            total = total,
+            onAnswer = { author -> onIntent(QuizIntent.AnswerMultipleChoice(author)) },
             modifier = modifier,
         )
     }

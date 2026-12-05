@@ -15,7 +15,7 @@ class QuizSessionTest {
     @Test
     fun `new session shows the first question`() {
         // Arrange
-        val session = QuizSession(questions)
+        val session = QuizSession(questions, QuizMode.Binary)
 
         // Act
         val current = session.currentQuestion
@@ -27,7 +27,7 @@ class QuizSessionTest {
     @Test
     fun `session before the last answer is not finished`() {
         // Arrange
-        val session = QuizSession(questions, currentIndex = 2)
+        val session = QuizSession(questions, QuizMode.Binary, currentIndex = 2)
 
         // Act
         val finished = session.isFinished
@@ -39,7 +39,7 @@ class QuizSessionTest {
     @Test
     fun `session after the last answer is finished`() {
         // Arrange
-        val session = QuizSession(questions, currentIndex = 3)
+        val session = QuizSession(questions, QuizMode.Binary, currentIndex = 3)
 
         // Act
         val finished = session.isFinished
@@ -51,7 +51,7 @@ class QuizSessionTest {
     @Test
     fun `finished session has no current question`() {
         // Arrange
-        val session = QuizSession(questions, currentIndex = 3)
+        val session = QuizSession(questions, QuizMode.Binary, currentIndex = 3)
 
         // Act
         val current = session.currentQuestion

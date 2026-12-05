@@ -20,7 +20,7 @@ class QuizEngine(
     suspend fun startSession(mode: QuizMode): QuizSession {
         val quotes = quoteRepo.randomQuotes(QUIZ_SIZE)
         val questions = quotes.map { quote -> buildQuestion(quote, mode) }
-        return QuizSession(questions)
+        return QuizSession(questions = questions, mode = mode)
     }
 
     // Binary: Yes is correct when the shown author is the real one

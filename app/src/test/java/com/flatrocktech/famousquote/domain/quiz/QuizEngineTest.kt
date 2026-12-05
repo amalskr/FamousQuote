@@ -27,7 +27,7 @@ class QuizEngineTest {
 
     private val realAuthorShown = Question(quote, authors = listOf(quote.author))
     private val wrongAuthorShown = Question(quote, authors = listOf("Wrong Author"))
-    private val session = QuizSession(quotes.map { Question(it, authors = listOf(it.author)) })
+    private val session = QuizSession(quotes.map { Question(it, authors = listOf(it.author)) }, QuizMode.Binary)
 
     @Before
     fun setUp() {
@@ -72,6 +72,18 @@ class QuizEngineTest {
         // Assert
         assertEquals(0, session.currentIndex)
         assertEquals(0, session.score)
+    }
+
+    @Test
+    fun `session keeps the mode it was started with`() = runTest {
+        // Arrange
+        val engine = QuizEngine(quoteRepo, Random(seed = 1))
+
+        // Act
+        val session = engine.startSession(QuizMode.MultipleChoice)
+
+        // Assert
+        assertEquals(QuizMode.MultipleChoice, session.mode)
     }
 
     @Test

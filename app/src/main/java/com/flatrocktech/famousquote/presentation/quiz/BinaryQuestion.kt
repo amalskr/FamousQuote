@@ -45,15 +45,7 @@ fun BinaryQuestion(
             modifier = Modifier.widthIn(max = 600.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            Text(
-                text = stringResource(R.string.quiz_progress, number, total),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                text = stringResource(R.string.quiz_quote, question.quote.text),
-                style = MaterialTheme.typography.headlineSmall,
-            )
+            QuestionHeader(quote = question.quote, number = number, total = total)
             Text(
                 text = stringResource(R.string.quiz_binary_question, question.authors.first()),
                 style = MaterialTheme.typography.titleMedium,
