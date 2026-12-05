@@ -93,7 +93,7 @@
 - [x] Mock test: user returned, 401 without token
 ### Profile
 - [x] `ProfileRepository`
-- [ ] Profile contract and ViewModel
+- [x] Profile contract and ViewModel
 - [ ] Show username, email, first and last name with loading and error
 - [ ] `StatsRepository` (DataStore): sessions played and best score
 - [ ] Show sessions played and best score (0 until quizzes are played in #6)

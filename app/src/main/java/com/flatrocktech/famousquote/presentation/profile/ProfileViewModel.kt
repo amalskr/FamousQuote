@@ -3,9 +3,12 @@ package com.flatrocktech.famousquote.presentation.profile
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.flatrocktech.famousquote.R
 import com.flatrocktech.famousquote.domain.event.AppEvent
 import com.flatrocktech.famousquote.domain.event.AppEventBus
+import com.flatrocktech.famousquote.domain.model.DomainError
 import com.flatrocktech.famousquote.domain.repository.AuthRepository
+import com.flatrocktech.famousquote.domain.repository.ProfileRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,6 +17,7 @@ import kotlinx.coroutines.launch
 
 class ProfileViewModel(
     private val authRepo: AuthRepository,
+    private val profileRepo: ProfileRepository,
     private val eventBus: AppEventBus,
     private val savedState: SavedStateHandle,
 ) : ViewModel() {
@@ -24,12 +28,36 @@ class ProfileViewModel(
     )
     val state: StateFlow<ProfileState> = _state.asStateFlow()
 
+    init {
+        loadProfile()
+    }
+
     fun onIntent(intent: ProfileIntent) {
         when (intent) {
+            is ProfileIntent.Retry -> loadProfile()
             is ProfileIntent.LogoutClicked -> setLogoutDialog(true)
             is ProfileIntent.LogoutDismissed -> setLogoutDialog(false)
             is ProfileIntent.LogoutConfirmed -> logout()
         }
+    }
+
+    // Fetches the user once at a time; a failure shows an error and keeps any user already shown
+    private fun loadProfile() {
+        if (_state.value.isLoading) return
+
+        _state.update { it.copy(isLoading = true, error = null) }
+
+        viewModelScope.launch {
+            profileRepo.getProfile()
+                .onSuccess { user -> _state.update { it.copy(user = user, isLoading = false) } }
+                .onFailure { error -> _state.update { it.copy(error = error.toMessage(), isLoading = false) } }
+        }
+    }
+
+    private fun Throwable.toMessage(): Int = when (this) {
+        DomainError.NoConnection -> R.string.profile_error_no_connection
+        DomainError.ServerError -> R.string.profile_error_server
+        else -> R.string.profile_error_unknown
     }
 
     private fun setLogoutDialog(isShow: Boolean) {

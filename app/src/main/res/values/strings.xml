@@ -13,6 +13,9 @@
     <string name="login_error_wrong_credentials">Wrong username or password</string>
     <string name="login_error_server">Something went wrong on our side. Please try again.</string>
     <string name="login_error_unknown">Login failed. Please try again.</string>
+    <string name="profile_error_no_connection">No internet connection. Please try again.</string>
+    <string name="profile_error_server">Something went wrong on our side. Please try again.</string>
+    <string name="profile_error_unknown">Could not load your profile. Please try again.</string>
     <string name="profile_logout">Log out</string>
     <string name="profile_logout_title">Log out?</string>
     <string name="profile_logout_message">You will need to log in again to play.</string>
