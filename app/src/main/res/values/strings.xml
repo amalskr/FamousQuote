@@ -25,4 +25,8 @@
     <string name="profile_logout_title">Log out?</string>
     <string name="profile_logout_message">You will need to log in again to play.</string>
     <string name="profile_logout_cancel">Cancel</string>
+    <string name="quiz_retry">Retry</string>
+    <string name="quiz_error_no_connection">No internet connection. Quotes are downloaded once before the first quiz, then it works offline. Connect and tap Retry.</string>
+    <string name="quiz_error_server">Something went wrong on our side while downloading quotes. Please tap Retry.</string>
+    <string name="quiz_error_unknown">Could not download quotes. Please tap Retry.</string>
 </resources>
