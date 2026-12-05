@@ -108,7 +108,7 @@
 
 ## 6. Tab 1: Quiz
 ### Mock quotes API
-- [ ] Bundle 100+ quotes as JSON in assets (`id`, `quote`, `author`)
+- [x] Bundle 100+ quotes as JSON in assets (`id`, `quote`, `author`)
 - [ ] Quotes DTOs: quote, quotes page (quotes, total, skip, limit)
 - [ ] `GET /quotes?limit=&skip=` with Bearer check: returns paged quotes
 - [ ] Mock tests: paging, 401 without token
