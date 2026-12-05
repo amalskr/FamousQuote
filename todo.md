@@ -95,7 +95,7 @@
 - [x] `ProfileRepository`
 - [x] Profile contract and ViewModel
 - [x] Show username, email, first and last name with loading and error
-- [ ] `StatsRepository` (DataStore): sessions played and best score
+- [x] `StatsRepository` (DataStore): sessions played and best score
 - [ ] Show sessions played and best score (0 until quizzes are played in #6)
 - [x] Logout button with confirmation dialog (emits `Logout`)
 ### Badge
@@ -134,7 +134,7 @@
 - [x] Fast repeated taps register one answer
 - [x] Save progress and open dialog for process death
 - [x] Results screen with score and Start again
-- [ ] Save sessions played and best score (`StatsRepository` from #5)
+- [x] Save sessions played and best score (`StatsRepository` from #5)
 - [ ] Session complete emits `QuizCompleted` event
 ### Session events
 - [ ] Quiz discards progress on `Logout` and `SessionExpired`

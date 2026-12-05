@@ -9,6 +9,7 @@ import com.flatrocktech.famousquote.domain.model.Question
 import com.flatrocktech.famousquote.domain.model.QuizSession
 import com.flatrocktech.famousquote.domain.quiz.QuizEngine
 import com.flatrocktech.famousquote.domain.repository.QuoteRepository
+import com.flatrocktech.famousquote.domain.repository.StatsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +20,7 @@ import kotlinx.serialization.json.Json
 class QuizViewModel(
     private val quoteRepo: QuoteRepository,
     private val quizEngine: QuizEngine,
+    private val statsRepo: StatsRepository,
     private val savedState: SavedStateHandle,
 ) : ViewModel() {
 
@@ -95,6 +97,12 @@ class QuizViewModel(
 
         val next = quizEngine.recordAnswer(session, isCorrect)
         showQuiz(next, lastAnswerCorrect = null)
+        if (next.isFinished) saveStats(next.score)
+    }
+
+    // Runs once per quiz: only the OK that finishes it gets here
+    private fun saveStats(score: Int) {
+        viewModelScope.launch { statsRepo.recordSession(score) }
     }
 
     // Shows the quiz and saves it, so progress and an open dialog survive process death

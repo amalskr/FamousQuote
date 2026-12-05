@@ -7,6 +7,7 @@ import com.flatrocktech.famousquote.domain.model.Quote
 import com.flatrocktech.famousquote.domain.quiz.QUIZ_SIZE
 import com.flatrocktech.famousquote.domain.quiz.QuizEngine
 import com.flatrocktech.famousquote.domain.repository.QuoteRepository
+import com.flatrocktech.famousquote.domain.repository.StatsRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -34,11 +35,12 @@ class QuizViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val quoteRepo = mockk<QuoteRepository>()
     private val random = mockk<Random>()
+    private val statsRepo = mockk<StatsRepository>()
     private val quotes = (1..QUIZ_SIZE).map { Quote(id = it, text = "Quote $it", author = "Author $it") }
 
     // Real quiz rules; Random always shows the real author in Binary mode, so Yes is correct
     private fun viewModel(savedState: SavedStateHandle = SavedStateHandle()) =
-        QuizViewModel(quoteRepo, QuizEngine(quoteRepo, random), savedState)
+        QuizViewModel(quoteRepo, QuizEngine(quoteRepo, random), statsRepo, savedState)
 
     // Opens the quiz and waits for the first question
     private fun TestScope.openQuiz(savedState: SavedStateHandle = SavedStateHandle()): QuizViewModel {
@@ -53,6 +55,7 @@ class QuizViewModelTest {
         coEvery { quoteRepo.syncQuotes() } returns Result.success(Unit)
         coEvery { quoteRepo.randomQuotes(QUIZ_SIZE) } returns quotes
         every { random.nextBoolean() } returns true
+        coEvery { statsRepo.recordSession(any()) } returns Unit
     }
 
     @After
@@ -463,5 +466,75 @@ class QuizViewModelTest {
         assertEquals(1, state.session?.currentIndex)
         assertEquals(1, state.session?.score)
         assertNull(state.lastAnswerCorrect)
+    }
+
+    // Answers every question with Yes and taps OK, so all 10 are correct
+    private fun TestScope.playWholeQuiz(viewModel: QuizViewModel) {
+        repeat(QUIZ_SIZE) {
+            viewModel.onIntent(QuizIntent.AnswerBinary(isYes = true))
+            viewModel.onIntent(QuizIntent.NextQuestion)
+        }
+        testScheduler.advanceUntilIdle()
+    }
+
+    @Test
+    fun `finishing the quiz saves the session with its score`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = openQuiz()
+
+        // Act
+        playWholeQuiz(viewModel)
+
+        // Assert
+        coVerify(exactly = 1) { statsRepo.recordSession(QUIZ_SIZE) }
+    }
+
+    @Test
+    fun `stats are not saved before OK on the last question`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = openQuiz()
+        repeat(QUIZ_SIZE - 1) {
+            viewModel.onIntent(QuizIntent.AnswerBinary(isYes = true))
+            viewModel.onIntent(QuizIntent.NextQuestion)
+        }
+
+        // Act
+        viewModel.onIntent(QuizIntent.AnswerBinary(isYes = true))
+        testScheduler.advanceUntilIdle()
+
+        // Assert
+        coVerify(exactly = 0) { statsRepo.recordSession(any()) }
+    }
+
+    @Test
+    fun `double OK on the last question saves the session once`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = openQuiz()
+        repeat(QUIZ_SIZE - 1) {
+            viewModel.onIntent(QuizIntent.AnswerBinary(isYes = true))
+            viewModel.onIntent(QuizIntent.NextQuestion)
+        }
+        viewModel.onIntent(QuizIntent.AnswerBinary(isYes = true))
+
+        // Act
+        viewModel.onIntent(QuizIntent.NextQuestion)
+        viewModel.onIntent(QuizIntent.NextQuestion)
+        testScheduler.advanceUntilIdle()
+
+        // Assert
+        coVerify(exactly = 1) { statsRepo.recordSession(any()) }
+    }
+
+    @Test
+    fun `restored finished quiz does not save the session again`() = runTest(dispatcher) {
+        // Arrange
+        val savedState = SavedStateHandle()
+        playWholeQuiz(openQuiz(savedState))
+
+        // Act
+        openQuiz(savedState)
+
+        // Assert
+        coVerify(exactly = 1) { statsRepo.recordSession(any()) }
     }
 }
