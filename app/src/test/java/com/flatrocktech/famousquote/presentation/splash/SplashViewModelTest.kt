@@ -1,6 +1,6 @@
 package com.flatrocktech.famousquote.presentation.splash
 
-import com.flatrocktech.famousquote.domain.usecase.IsLoggedInUseCase
+import com.flatrocktech.famousquote.domain.repository.AuthRepository
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +20,7 @@ import org.junit.Test
 class SplashViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
-    private val isLoggedIn = mockk<IsLoggedInUseCase>()
+    private val authRepo = mockk<AuthRepository>()
 
     @Before
     fun setUp() {
@@ -35,10 +35,10 @@ class SplashViewModelTest {
     @Test
     fun `splash keeps checking until the session check ends`() = runTest(dispatcher) {
         // Arrange
-        coEvery { isLoggedIn() } returns true
+        coEvery { authRepo.isLoggedIn() } returns true
 
         // Act
-        val viewModel = SplashViewModel(isLoggedIn)
+        val viewModel = SplashViewModel(authRepo)
 
         // Assert
         assertTrue(viewModel.state.value.isChecking)
@@ -47,10 +47,10 @@ class SplashViewModelTest {
     @Test
     fun `saved session routes to Home`() = runTest(dispatcher) {
         // Arrange
-        coEvery { isLoggedIn() } returns true
+        coEvery { authRepo.isLoggedIn() } returns true
 
         // Act
-        val viewModel = SplashViewModel(isLoggedIn)
+        val viewModel = SplashViewModel(authRepo)
         advanceUntilIdle()
 
         // Assert
@@ -60,10 +60,10 @@ class SplashViewModelTest {
     @Test
     fun `no saved session routes to Login`() = runTest(dispatcher) {
         // Arrange
-        coEvery { isLoggedIn() } returns false
+        coEvery { authRepo.isLoggedIn() } returns false
 
         // Act
-        val viewModel = SplashViewModel(isLoggedIn)
+        val viewModel = SplashViewModel(authRepo)
         advanceUntilIdle()
 
         // Assert

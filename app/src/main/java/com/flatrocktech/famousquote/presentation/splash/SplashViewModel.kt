@@ -2,14 +2,14 @@ package com.flatrocktech.famousquote.presentation.splash
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.flatrocktech.famousquote.domain.usecase.IsLoggedInUseCase
+import com.flatrocktech.famousquote.domain.repository.AuthRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class SplashViewModel(private val isLoggedIn: IsLoggedInUseCase) : ViewModel() {
+class SplashViewModel(private val authRepo: AuthRepository) : ViewModel() {
 
     private val _state = MutableStateFlow(SplashState())
     val state: StateFlow<SplashState> = _state.asStateFlow()
@@ -27,7 +27,7 @@ class SplashViewModel(private val isLoggedIn: IsLoggedInUseCase) : ViewModel() {
     // The splash stays on screen while isChecking is true
     private fun checkSession() {
         viewModelScope.launch {
-            val loggedIn = isLoggedIn()
+            val loggedIn = authRepo.isLoggedIn()
             _state.update { it.copy(isChecking = false, isLoggedIn = loggedIn) }
         }
     }

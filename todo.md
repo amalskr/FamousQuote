@@ -6,6 +6,7 @@
 - `domain` has no HTTP knowledge (errors mapped in `data`)
 - Stack: Jetpack Compose, Navigation 3, Koin, Ktor, Room, DataStore, Coil
 - Tests: JUnit and MockK
+- No use cases: ViewModels call repository interfaces from `domain` directly
 - Presentation uses simple MVI: per screen `Contract` (State, Intent, Effect only when needed), plain ViewModel with `onIntent`
 - UI always reads quotes from Room (offline first)
 - Mock API sits behind the real network stack, only base URL changes for a real server
@@ -58,7 +59,7 @@
 ### Domain
 - [x] Domain errors (no HTTP types) and `User` model
 - [x] `AuthRepository` interface (login, logout, isLoggedIn)
-- [x] `LogoutUseCase` (login calls `AuthRepository` directly)
+- [x] ViewModels call repositories directly (no use cases)
 ### Data
 - [x] Secure token storage (DataStore encrypted with Android Keystore)
 - [x] `AuthRepositoryImpl`: call `/auth/login`, save tokens
@@ -86,7 +87,7 @@
 - [ ] Login again starts clean (no old quiz, badge or snackbar)
 ### Tests
 - [ ] Login ViewModel: validation, error hide on edit, single login
-- [ ] Login use case and error mapping
+- [ ] Login repository call and error mapping
 - [ ] Token refresh: success, failure logs out, parallel calls refresh once
 
 ## 5. Tab 3: Profile
@@ -94,7 +95,7 @@
 - [ ] `GET /auth/me` with Bearer check: returns user
 - [ ] Mock test: user returned, 401 without token
 ### Profile
-- [ ] `ProfileRepository` and `GetProfileUseCase`
+- [ ] `ProfileRepository`
 - [ ] Profile contract and ViewModel
 - [ ] Show username, email, first and last name with loading and error
 - [ ] `StatsRepository` (DataStore): sessions played and best score
@@ -142,7 +143,7 @@
 - [ ] Quiz discards progress on `Logout` and `SessionExpired`
 - [ ] Quiz restarts on `QuizRestarted`
 ### Tests
-- [ ] Quiz use cases: no repeats, binary and multiple choice questions, scoring
+- [ ] Quiz logic: no repeats, binary and multiple choice questions, scoring
 - [ ] Quiz ViewModel: single answer on fast taps, restore after process death
 - [ ] Quote sync: all pages saved, failure and retry
 
