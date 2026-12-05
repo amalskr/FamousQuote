@@ -291,6 +291,35 @@ class QuizViewModelTest {
     }
 
     @Test
+    fun `second multiple choice tap is ignored while dialog is open`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = openQuiz()
+        viewModel.onIntent(QuizIntent.AnswerMultipleChoice(author = "Author 1"))
+
+        // Act
+        viewModel.onIntent(QuizIntent.AnswerMultipleChoice(author = "Author 2"))
+
+        // Assert
+        assertEquals(true, viewModel.state.value.lastAnswerCorrect)
+    }
+
+    @Test
+    fun `double OK tap does not skip a question`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = openQuiz()
+        viewModel.onIntent(QuizIntent.AnswerBinary(isYes = true))
+        viewModel.onIntent(QuizIntent.NextQuestion)
+
+        // Act
+        viewModel.onIntent(QuizIntent.NextQuestion)
+
+        // Assert
+        val session = viewModel.state.value.session
+        assertEquals(1, session?.currentIndex)
+        assertEquals(1, session?.score)
+    }
+
+    @Test
     fun `OK after a correct answer adds a point and shows the next question`() = runTest(dispatcher) {
         // Arrange
         val viewModel = openQuiz()

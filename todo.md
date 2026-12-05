@@ -131,7 +131,7 @@
 - [x] Question UI for Multiple choice mode
 - [x] Correct and wrong answer dialogs
 - [x] OK shows next question
-- [ ] Fast repeated taps register one answer
+- [x] Fast repeated taps register one answer
 - [ ] Save progress and open dialog for process death
 - [ ] Results screen with score and Start again
 - [ ] Save sessions played and best score (`StatsRepository` from #5)
