@@ -1,5 +1,6 @@
 package com.flatrocktech.famousquote.presentation.login
 
+import androidx.lifecycle.SavedStateHandle
 import com.flatrocktech.famousquote.R
 import com.flatrocktech.famousquote.domain.model.DomainError
 import com.flatrocktech.famousquote.domain.model.User
@@ -29,7 +30,8 @@ class LoginViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
     private val authRepo = mockk<AuthRepository>()
-    private val viewModel = LoginViewModel(authRepo)
+    private val savedStateHandle = SavedStateHandle()
+    private val viewModel = LoginViewModel(authRepo, savedStateHandle)
     private val user = User(id = 1, username = "candidate", email = "c@quiz.com", firstName = "Can", lastName = "Didate")
 
     @Before
@@ -314,6 +316,30 @@ class LoginViewModelTest {
             LoginState(username = "candidate", password = "quiz2026", isLoading = false),
             viewModel.state.value,
         )
+    }
+
+    @Test
+    fun `typed username is restored after process death`() {
+        // Arrange
+        viewModel.onIntent(LoginIntent.UsernameChanged("candidate"))
+
+        // Act
+        val restored = LoginViewModel(authRepo, savedStateHandle)
+
+        // Assert
+        assertEquals("candidate", restored.state.value.username)
+    }
+
+    @Test
+    fun `password is not saved for process death`() {
+        // Arrange
+        viewModel.onIntent(LoginIntent.PasswordChanged("quiz2026"))
+
+        // Act
+        val restored = LoginViewModel(authRepo, savedStateHandle)
+
+        // Assert
+        assertEquals("", restored.state.value.password)
     }
 
     private fun fillValidForm() {
