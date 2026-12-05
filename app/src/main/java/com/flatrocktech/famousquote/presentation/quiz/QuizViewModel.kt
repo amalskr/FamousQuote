@@ -37,7 +37,11 @@ class QuizViewModel(
 
         viewModelScope.launch {
             quoteRepo.syncQuotes()
-                .onSuccess { _state.update { it.copy(isSyncing = false) } }
+                .onSuccess {
+                    // TEMP: shows a few stored quotes to check offline reads
+                    val quotes = quoteRepo.randomQuotes(10)
+                    _state.update { it.copy(isSyncing = false, previewQuotes = quotes) }
+                }
                 .onFailure { error -> _state.update { it.copy(isSyncing = false, syncError = error.toMessage()) } }
         }
     }

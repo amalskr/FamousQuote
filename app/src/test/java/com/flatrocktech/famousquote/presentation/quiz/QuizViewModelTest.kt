@@ -31,6 +31,7 @@ class QuizViewModelTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         coEvery { quoteRepo.syncQuotes() } returns Result.success(Unit)
+        coEvery { quoteRepo.randomQuotes(any()) } returns emptyList()
     }
 
     @After
