@@ -129,8 +129,8 @@
 - [x] Quiz contract and ViewModel (State, Intent, Effect)
 - [x] Question UI for Binary mode
 - [x] Question UI for Multiple choice mode
-- [ ] Correct and wrong answer dialogs
-- [ ] OK shows next question
+- [x] Correct and wrong answer dialogs
+- [x] OK shows next question
 - [ ] Fast repeated taps register one answer
 - [ ] Save progress and open dialog for process death
 - [ ] Results screen with score and Start again

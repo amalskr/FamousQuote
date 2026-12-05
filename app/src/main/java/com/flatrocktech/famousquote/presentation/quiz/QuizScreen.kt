@@ -38,6 +38,7 @@ fun QuizScreen(modifier: Modifier = Modifier, quizVm: QuizViewModel = koinViewMo
 private fun QuizContent(state: QuizState, onIntent: (QuizIntent) -> Unit, modifier: Modifier = Modifier) {
     val session = state.session
     val question = session?.currentQuestion
+    val lastAnswerCorrect = state.lastAnswerCorrect
 
     when {
         state.isSyncing -> Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -61,6 +62,14 @@ private fun QuizContent(state: QuizState, onIntent: (QuizIntent) -> Unit, modifi
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = modifier,
+        )
+    }
+
+    if (lastAnswerCorrect != null && question != null) {
+        AnswerDialog(
+            isCorrect = lastAnswerCorrect,
+            realAuthor = question.quote.author,
+            onOk = { onIntent(QuizIntent.NextQuestion) },
         )
     }
 }

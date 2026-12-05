@@ -35,4 +35,7 @@
     <string name="quiz_yes">Yes</string>
     <string name="quiz_no">No</string>
     <string name="quiz_multiple_choice_question">Who said it?</string>
+    <string name="answer_correct">Correct! The right answer is: %s</string>
+    <string name="answer_wrong">Sorry, you are wrong! The right answer is: %s</string>
+    <string name="ok">OK</string>
 </resources>
