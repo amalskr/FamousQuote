@@ -94,7 +94,7 @@
 ### Profile
 - [x] `ProfileRepository`
 - [x] Profile contract and ViewModel
-- [ ] Show username, email, first and last name with loading and error
+- [x] Show username, email, first and last name with loading and error
 - [ ] `StatsRepository` (DataStore): sessions played and best score
 - [ ] Show sessions played and best score (0 until quizzes are played in #6)
 - [x] Logout button with confirmation dialog (emits `Logout`)
