@@ -35,6 +35,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flatrocktech.famousquote.R
+import com.flatrocktech.famousquote.presentation.debug.NoConnectionToggle
 import com.flatrocktech.famousquote.presentation.theme.FamousQuoteTheme
 import com.flatrocktech.famousquote.presentation.theme.FieldErrorRed
 import org.koin.compose.viewmodel.koinViewModel
@@ -122,6 +123,9 @@ private fun LoginContent(state: LoginState, onIntent: (LoginIntent) -> Unit) {
                     Text(stringResource(R.string.login_button))
                 }
             }
+
+            // Debug builds only: test login and first launch errors before logging in
+            NoConnectionToggle(modifier = fieldModifier.padding(top = 16.dp))
         }
     }
 }

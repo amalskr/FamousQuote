@@ -1,0 +1,4 @@
+<resources>
+    <string name="debug_section">Debug</string>
+    <string name="debug_simulate_no_connection">Simulate no connection</string>
+</resources>

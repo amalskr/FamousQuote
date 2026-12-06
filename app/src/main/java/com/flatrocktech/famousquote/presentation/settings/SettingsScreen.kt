@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flatrocktech.famousquote.R
 import com.flatrocktech.famousquote.domain.model.QuizMode
+import com.flatrocktech.famousquote.presentation.debug.DebugCard
 import com.flatrocktech.famousquote.presentation.theme.FamousQuoteTheme
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -49,6 +50,7 @@ private fun SettingsContent(state: SettingsState, onIntent: (SettingsIntent) -> 
             style = MaterialTheme.typography.headlineMedium,
         )
         QuizModeCard(mode = state.mode, onSelect = { onIntent(SettingsIntent.SelectMode(it)) })
+        DebugCard(modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth()) // debug builds only
     }
 }
 
