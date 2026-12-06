@@ -37,8 +37,9 @@ private val Context.appPrefsDataStore: DataStore<Preferences> by preferencesData
 private val AUTH_DATA_STORE = named("authDataStore")
 private val APP_PREFS_DATA_STORE = named("appPrefsDataStore")
 
-// Network, database, storage and repository implementations
+// The one Koin module :data exposes: network, database, storage and repository implementations
 val dataModule = module {
+    includes(networkModule, buildTypeModule)
     single(AUTH_DATA_STORE) { androidContext().authDataStore }
     single(APP_PREFS_DATA_STORE) { androidContext().appPrefsDataStore }
     single {

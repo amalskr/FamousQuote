@@ -13,10 +13,10 @@ import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
 // Interceptors from the debug or release source set (see buildTypeModule)
-val BUILD_TYPE_INTERCEPTORS = named("buildTypeInterceptors")
+internal val BUILD_TYPE_INTERCEPTORS = named("buildTypeInterceptors")
 
 // HttpClient, JSON and mock API
-val networkModule = module {
+internal val networkModule = module {
     single { networkJson }
     single { MockTokenStore() }
     single { MockAuthApi(tokenStore = get(), json = get()) }

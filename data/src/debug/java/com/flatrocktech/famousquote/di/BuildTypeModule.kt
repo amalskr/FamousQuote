@@ -9,7 +9,7 @@ import org.koin.dsl.module
 
 // Debug builds: the debug switches and their interceptors, which run before the mock API.
 // No connection goes first, so while it is on an armed expiry waits for the next real call
-val buildTypeModule = module {
+internal val buildTypeModule = module {
     single { NoConnectionSwitch() }
     single { ExpireSessionSwitch() }
     single(BUILD_TYPE_INTERCEPTORS) {

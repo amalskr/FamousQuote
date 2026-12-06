@@ -30,6 +30,10 @@ android {
 dependencies {
     implementation(project(":domain"))
 
+    // Koin
+    implementation(platform(libs.koin.bom))
+    implementation(libs.koin.android)
+
     // Ktor
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.okhttp)
