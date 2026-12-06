@@ -24,3 +24,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "Famous Quote"
 include(":app")
+include(":domain")
+include(":data")
