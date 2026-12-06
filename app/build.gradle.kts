@@ -43,6 +43,8 @@ android {
 }
 
 dependencies {
+    implementation(project(":domain"))
+
     // AndroidX
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

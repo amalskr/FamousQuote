@@ -15,3 +15,8 @@ kotlin {
         jvmTarget = JvmTarget.JVM_11
     }
 }
+
+dependencies {
+    // api: Flow, SharedFlow and CoroutineScope are part of the domain's public types
+    api(libs.kotlinx.coroutines.core)
+}
