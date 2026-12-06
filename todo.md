@@ -154,7 +154,7 @@
 - [x] Show "New quiz started" snackbar once on whichever tab is open
 - [x] Snackbar does not repeat after rotation or returning to a tab
 ### Debug
-- [ ] Debug only: no connection switch
+- [x] Debug only: no connection switch
 ### Tests
 - [x] Repository: Binary by default, saved mode read back
 - [x] Settings: selecting a new mode saves it and emits `QuizRestarted` once
