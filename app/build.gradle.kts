@@ -78,10 +78,6 @@ dependencies {
     implementation(libs.ktor.client.logging)
     implementation(libs.ktor.serialization.kotlinx.json)
 
-    // Coil
-    implementation(libs.coil.compose)
-    implementation(libs.coil.network.ktor3)
-
     // Storage
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
