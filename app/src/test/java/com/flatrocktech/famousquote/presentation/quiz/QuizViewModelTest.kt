@@ -6,9 +6,11 @@ import com.flatrocktech.famousquote.R
 import com.flatrocktech.famousquote.domain.event.AppEvent
 import com.flatrocktech.famousquote.domain.event.AppEventBus
 import com.flatrocktech.famousquote.domain.model.DomainError
+import com.flatrocktech.famousquote.domain.model.QuizMode
 import com.flatrocktech.famousquote.domain.model.Quote
 import com.flatrocktech.famousquote.domain.quiz.QUIZ_SIZE
 import com.flatrocktech.famousquote.domain.quiz.QuizEngine
+import com.flatrocktech.famousquote.domain.repository.InMemorySettingsRepository
 import com.flatrocktech.famousquote.domain.repository.QuoteRepository
 import com.flatrocktech.famousquote.domain.repository.StatsRepository
 import io.mockk.coEvery
@@ -45,12 +47,13 @@ class QuizViewModelTest {
     private val quoteRepo = mockk<QuoteRepository>()
     private val random = mockk<Random>()
     private val statsRepo = mockk<StatsRepository>()
+    private val settingsRepo = InMemorySettingsRepository()
     private val eventBus = AppEventBus()
     private val quotes = (1..QUIZ_SIZE).map { Quote(id = it, text = "Quote $it", author = "Author $it") }
 
     // Real quiz rules; Random always shows the real author in Binary mode, so Yes is correct
     private fun viewModel(savedState: SavedStateHandle = SavedStateHandle()) =
-        QuizViewModel(quoteRepo, QuizEngine(quoteRepo, random), statsRepo, eventBus, savedState)
+        QuizViewModel(quoteRepo, QuizEngine(quoteRepo, random), statsRepo, settingsRepo, eventBus, savedState)
 
     // Opens the quiz and waits for the first question
     private fun TestScope.openQuiz(savedState: SavedStateHandle = SavedStateHandle()): QuizViewModel {
@@ -782,5 +785,40 @@ class QuizViewModelTest {
         // Assert
         assertNull(viewModel.state.value.session)
         assertEquals(R.string.quiz_error_no_connection, viewModel.state.value.syncError)
+    }
+
+    // Multiple choice questions: two wrong authors, shuffle keeps the order
+    private fun allowMultipleChoice() {
+        coEvery { quoteRepo.randomAuthorsExcept(any(), 2) } returns listOf("Wrong 1", "Wrong 2")
+        every { random.nextInt(any()) } returns 0
+    }
+
+    @Test
+    fun `new session uses the saved mode`() = runTest(dispatcher) {
+        // Arrange
+        allowMultipleChoice()
+        settingsRepo.setQuizMode(QuizMode.MultipleChoice)
+        val viewModel = viewModel()
+
+        // Act
+        testScheduler.advanceUntilIdle()
+
+        // Assert
+        assertEquals(QuizMode.MultipleChoice, viewModel.state.value.session?.mode)
+    }
+
+    @Test
+    fun `quiz restarted uses the newly saved mode`() = runTest(dispatcher) {
+        // Arrange
+        allowMultipleChoice()
+        val viewModel = quizInProgress()
+        settingsRepo.setQuizMode(QuizMode.MultipleChoice)
+
+        // Act
+        eventBus.emit(AppEvent.QuizRestarted)
+        testScheduler.advanceUntilIdle()
+
+        // Assert
+        assertEquals(QuizMode.MultipleChoice, viewModel.state.value.session?.mode)
     }
 }

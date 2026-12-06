@@ -12,10 +12,12 @@ import com.flatrocktech.famousquote.domain.model.Question
 import com.flatrocktech.famousquote.domain.model.QuizSession
 import com.flatrocktech.famousquote.domain.quiz.QuizEngine
 import com.flatrocktech.famousquote.domain.repository.QuoteRepository
+import com.flatrocktech.famousquote.domain.repository.SettingsRepository
 import com.flatrocktech.famousquote.domain.repository.StatsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -25,6 +27,7 @@ class QuizViewModel(
     private val quoteRepo: QuoteRepository,
     private val quizEngine: QuizEngine,
     private val statsRepo: StatsRepository,
+    private val settingsRepo: SettingsRepository,
     private val eventBus: AppEventBus,
     private val savedState: SavedStateHandle,
 ) : ViewModel() {
@@ -67,8 +70,10 @@ class QuizViewModel(
         viewModelScope.launch { startSession() }
     }
 
+    // Every new quiz uses the mode saved in Settings
     private suspend fun startSession() {
-        val session = quizEngine.startSession(_state.value.mode)
+        val mode = settingsRepo.quizMode().first()
+        val session = quizEngine.startSession(mode)
         _state.update { it.copy(isSyncing = false) }
         showQuiz(session, lastAnswerCorrect = null)
     }

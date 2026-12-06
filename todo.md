@@ -147,7 +147,7 @@
 - [x] `SettingsRepository` in `domain`, `SettingsRepositoryImpl` with DataStore (Binary until a mode is saved)
 - [x] Settings state comes from `SettingsRepository.quizMode()`
 - [x] `SelectMode` saves the mode right away (no saving on leave, survives process death)
-- [ ] Quiz reads the saved mode when it starts a session
+- [x] Quiz reads the saved mode when it starts a session
 ### Changing mode emits `QuizRestarted`
 - [x] Emit `QuizRestarted` only when the new mode differs from the saved one (quiz restarts right away, while still on Settings)
 ### Snackbar
@@ -160,7 +160,7 @@
 - [x] Settings: selecting a new mode saves it and emits `QuizRestarted` once
 - [x] Settings: selecting the same mode neither saves nor emits
 - [x] Settings: saved mode shown after a new ViewModel (process death)
-- [ ] Quiz: new session uses the saved mode
+- [x] Quiz: new session uses the saved mode
 - [ ] Snackbar shown once
 
 ## 8. Improvements
