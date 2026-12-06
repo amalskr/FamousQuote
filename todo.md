@@ -141,8 +141,8 @@
 - [x] Quiz restarts on `QuizRestarted`
 
 ## 7. Tab 2: Settings
-- [ ] Settings contract and ViewModel
-- [ ] Binary / Multiple choice switch
+- [x] Settings contract and ViewModel
+- [x] Binary / Multiple choice switch
 - [ ] Persist mode across launches (DataStore)
 - [ ] Changing mode emits `QuizRestarted`
 - [ ] Show "New quiz started" snackbar once on whichever tab is open
