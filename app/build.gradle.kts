@@ -77,18 +77,11 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
     testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation(libs.turbine)
-    testImplementation(libs.ktor.client.mock)
     testImplementation(platform(libs.koin.bom))
     testImplementation(libs.koin.test.junit4)
-    // Only until the data tests move to :data
+    testImplementation(testFixtures(project(":domain")))
+    // KoinModulesTest lists HttpClientEngine as a type built inside a definition
     testImplementation(libs.ktor.client.core)
-    testImplementation(libs.ktor.client.okhttp)
-    testImplementation(libs.ktor.client.content.negotiation)
-    testImplementation(libs.ktor.client.auth)
-    testImplementation(libs.ktor.serialization.kotlinx.json)
-    testImplementation(libs.room.runtime)
-    testImplementation(libs.androidx.datastore.preferences)
 
     // Instrumented tests
     androidTestImplementation(platform(libs.androidx.compose.bom))
