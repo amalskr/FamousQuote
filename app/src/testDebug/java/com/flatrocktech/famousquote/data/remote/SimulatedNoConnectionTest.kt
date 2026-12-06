@@ -84,7 +84,7 @@ class SimulatedNoConnectionTest {
         switch.set(true)
 
         // Act
-        val result = authRepo.login("amal", "2026")
+        val result = authRepo.login("candidate", "quiz2026")
 
         // Assert
         assertEquals(DomainError.NoConnection, result.exceptionOrNull())
@@ -93,7 +93,7 @@ class SimulatedNoConnectionTest {
     @Test
     fun `switch on makes quote sync fail with no connection`() = runTest {
         // Arrange
-        authRepo.login("amal", "2026")
+        authRepo.login("candidate", "quiz2026")
         switch.set(true)
 
         // Act
@@ -106,7 +106,7 @@ class SimulatedNoConnectionTest {
     @Test
     fun `switch on saves no quotes`() = runTest {
         // Arrange
-        authRepo.login("amal", "2026")
+        authRepo.login("candidate", "quiz2026")
         switch.set(true)
 
         // Act
@@ -120,11 +120,11 @@ class SimulatedNoConnectionTest {
     fun `switch on then off lets the next call succeed`() = runTest {
         // Arrange
         switch.set(true)
-        authRepo.login("amal", "2026")
+        authRepo.login("candidate", "quiz2026")
         switch.set(false)
 
         // Act
-        val result = authRepo.login("amal", "2026")
+        val result = authRepo.login("candidate", "quiz2026")
 
         // Assert
         assertTrue(result.isSuccess)
@@ -133,7 +133,7 @@ class SimulatedNoConnectionTest {
     @Test
     fun `switch on with an expired token does not try a token refresh`() = runTest {
         // Arrange
-        authRepo.login("amal", "2026")
+        authRepo.login("candidate", "quiz2026")
         now += ACCESS_TOKEN_LIFETIME_MS + 1
         switch.set(true)
 
@@ -148,7 +148,7 @@ class SimulatedNoConnectionTest {
     fun `switch on with an expired token keeps the user logged in`() = runTest {
         // Arrange
         val events = collectEvents()
-        authRepo.login("amal", "2026")
+        authRepo.login("candidate", "quiz2026")
         now += ACCESS_TOKEN_LIFETIME_MS + 1
         switch.set(true)
 

@@ -38,7 +38,7 @@ class ProfileViewModelTest {
     private val profileRepo = mockk<ProfileRepository>()
     private val eventBus = AppEventBus()
     private val savedStateHandle = SavedStateHandle()
-    private val user = User(1, "amal", "candidate@famousquote.app", "Quiz", "Candidate")
+    private val user = User(1, "candidate", "candidate@famousquote.app", "Quiz", "Candidate")
 
     // Created on first use, after Main is set, because init starts loading the profile
     private val viewModel by lazy { newViewModel() }

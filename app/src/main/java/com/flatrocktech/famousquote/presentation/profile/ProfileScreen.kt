@@ -147,7 +147,7 @@ private fun ProfileContentPreview() {
     }
 }
 
-private val previewUser = User(1, "amal", "candidate@famousquote.app", "Quiz", "Candidate")
+private val previewUser = User(1, "candidate", "candidate@famousquote.app", "Quiz", "Candidate")
 
 @Preview(showBackground = true)
 @Composable

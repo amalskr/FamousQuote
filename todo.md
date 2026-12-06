@@ -49,7 +49,7 @@
 - [x] Debug only no connection flag (interceptor throws `IOException`), switch UI in #7
 - [x] Map HTTP status and IO exceptions to domain errors in `data` (no connection, wrong credentials, server error, unknown)
 ### Mock auth API
-- [x] Mock user `amal` / `2026` (id, username, email, first name, last name)
+- [x] Mock user `candidate` / `quiz2026` (id, username, email, first name, last name)
 - [x] Mock token store: issue access token (expires after 1 minute) and refresh token
 - [x] Auth DTOs: login request/response, refresh request/response, user
 - [x] `POST /auth/login`: valid user returns user, access token, refresh token; anything else 401

@@ -28,9 +28,9 @@ import java.io.IOException
 class ProfileRepositoryImplTest {
 
     private val userJson = """
-        {"id":1,"username":"amal","email":"candidate@famousquote.app","firstName":"Quiz","lastName":"Candidate"}
+        {"id":1,"username":"candidate","email":"candidate@famousquote.app","firstName":"Quiz","lastName":"Candidate"}
     """
-    private val user = User(1, "amal", "candidate@famousquote.app", "Quiz", "Candidate")
+    private val user = User(1, "candidate", "candidate@famousquote.app", "Quiz", "Candidate")
     private val tokenStorage = InMemoryTokenStorage()
     private var lastRequest: HttpRequestData? = null
 
