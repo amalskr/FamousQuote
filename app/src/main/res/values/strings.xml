@@ -23,6 +23,9 @@
     <string name="profile_email">Email</string>
     <string name="profile_first_name">First name</string>
     <string name="profile_last_name">Last name</string>
+    <string name="profile_stats_title">Quiz stats</string>
+    <string name="profile_sessions_played">Sessions played</string>
+    <string name="profile_best_score">Best score</string>
     <string name="profile_retry">Retry</string>
     <string name="profile_error_no_connection">No internet connection. Please try again.</string>
     <string name="profile_error_server">Something went wrong on our side. Please try again.</string>

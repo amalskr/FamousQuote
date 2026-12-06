@@ -9,6 +9,7 @@ import com.flatrocktech.famousquote.domain.event.AppEventBus
 import com.flatrocktech.famousquote.domain.model.DomainError
 import com.flatrocktech.famousquote.domain.repository.AuthRepository
 import com.flatrocktech.famousquote.domain.repository.ProfileRepository
+import com.flatrocktech.famousquote.domain.repository.StatsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,6 +19,7 @@ import kotlinx.coroutines.launch
 class ProfileViewModel(
     private val authRepo: AuthRepository,
     private val profileRepo: ProfileRepository,
+    private val statsRepo: StatsRepository,
     private val eventBus: AppEventBus,
     private val savedState: SavedStateHandle,
 ) : ViewModel() {
@@ -30,6 +32,7 @@ class ProfileViewModel(
 
     init {
         loadProfile()
+        observeStats()
     }
 
     fun onIntent(intent: ProfileIntent) {
@@ -51,6 +54,13 @@ class ProfileViewModel(
             profileRepo.getProfile()
                 .onSuccess { user -> _state.update { it.copy(user = user, isLoading = false) } }
                 .onFailure { error -> _state.update { it.copy(error = error.toMessage(), isLoading = false) } }
+        }
+    }
+
+    // Stats are local, so they show even when the profile can't load; a finished quiz updates them live
+    private fun observeStats() {
+        viewModelScope.launch {
+            statsRepo.stats().collect { stats -> _state.update { it.copy(stats = stats) } }
         }
     }
 

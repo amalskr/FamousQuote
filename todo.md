@@ -15,7 +15,7 @@
 - State survives rotation and process death
 - Independent parts react to logout and restart through events, not direct references
 - Keep commits small, one logical change each
-- Commit message prefix from branch name: `feat/splash` → `splash : <message>`
+- Commit message format: `<area>: <Message>`, no space before the colon (see CLAUDE.md)
 - Never add Co-Authored-By or any AI attribution to commits
 - Ask Amal before every commit
 - Add comments only to important main functions, short and simple
@@ -96,7 +96,7 @@
 - [x] Profile contract and ViewModel
 - [x] Show username, email, first and last name with loading and error
 - [x] `StatsRepository` (DataStore): sessions played and best score
-- [ ] Show sessions played and best score (0 until quizzes are played in #6)
+- [x] Show sessions played and best score (0 until quizzes are played in #6)
 - [x] Logout button with confirmation dialog (emits `Logout`)
 ### Badge
 - [ ] Badge on Profile tab after `QuizCompleted` (event sent from #6 Quiz)

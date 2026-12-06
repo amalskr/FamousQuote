@@ -28,6 +28,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flatrocktech.famousquote.R
+import com.flatrocktech.famousquote.domain.model.QuizStats
 import com.flatrocktech.famousquote.domain.model.User
 import com.flatrocktech.famousquote.presentation.theme.FamousQuoteTheme
 import org.koin.compose.viewmodel.koinViewModel
@@ -53,6 +54,7 @@ private fun ProfileContent(state: ProfileState, onIntent: (ProfileIntent) -> Uni
             style = MaterialTheme.typography.headlineMedium,
         )
         state.user?.let { UserDetails(user = it) }
+        QuizStatsCard(stats = state.stats)
         if (state.isLoading) {
             CircularProgressIndicator()
         }
@@ -87,6 +89,18 @@ private fun UserDetails(user: User) {
             ProfileField(label = stringResource(R.string.profile_first_name), value = user.firstName)
             HorizontalDivider()
             ProfileField(label = stringResource(R.string.profile_last_name), value = user.lastName)
+        }
+    }
+}
+
+@Composable
+private fun QuizStatsCard(stats: QuizStats) {
+    OutlinedCard(modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(text = stringResource(R.string.profile_stats_title), style = MaterialTheme.typography.titleMedium)
+            ProfileField(label = stringResource(R.string.profile_sessions_played), value = stats.sessionsPlayed.toString())
+            HorizontalDivider()
+            ProfileField(label = stringResource(R.string.profile_best_score), value = stats.bestScore.toString())
         }
     }
 }
@@ -161,7 +175,10 @@ private fun ProfileContentLoadingPreview() {
 @Composable
 private fun ProfileContentLoadedPreview() {
     FamousQuoteTheme {
-        ProfileContent(state = ProfileState(user = previewUser), onIntent = {})
+        ProfileContent(
+            state = ProfileState(user = previewUser, stats = QuizStats(sessionsPlayed = 4, bestScore = 9)),
+            onIntent = {},
+        )
     }
 }
 

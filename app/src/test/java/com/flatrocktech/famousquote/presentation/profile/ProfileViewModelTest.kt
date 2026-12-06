@@ -5,16 +5,20 @@ import com.flatrocktech.famousquote.R
 import com.flatrocktech.famousquote.domain.event.AppEvent
 import com.flatrocktech.famousquote.domain.event.AppEventBus
 import com.flatrocktech.famousquote.domain.model.DomainError
+import com.flatrocktech.famousquote.domain.model.QuizStats
 import com.flatrocktech.famousquote.domain.model.User
 import com.flatrocktech.famousquote.domain.repository.AuthRepository
 import com.flatrocktech.famousquote.domain.repository.ProfileRepository
+import com.flatrocktech.famousquote.domain.repository.StatsRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -36,6 +40,8 @@ class ProfileViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val authRepo = mockk<AuthRepository>()
     private val profileRepo = mockk<ProfileRepository>()
+    private val statsRepo = mockk<StatsRepository>()
+    private val storedStats = MutableStateFlow(QuizStats(sessionsPlayed = 0, bestScore = 0))
     private val eventBus = AppEventBus()
     private val savedStateHandle = SavedStateHandle()
     private val user = User(1, "candidate", "candidate@famousquote.app", "Quiz", "Candidate")
@@ -43,13 +49,14 @@ class ProfileViewModelTest {
     // Created on first use, after Main is set, because init starts loading the profile
     private val viewModel by lazy { newViewModel() }
 
-    private fun newViewModel() = ProfileViewModel(authRepo, profileRepo, eventBus, savedStateHandle)
+    private fun newViewModel() = ProfileViewModel(authRepo, profileRepo, statsRepo, eventBus, savedStateHandle)
 
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         coEvery { authRepo.logout() } returns Unit
         coEvery { profileRepo.getProfile() } returns Result.success(user)
+        every { statsRepo.stats() } returns storedStats
     }
 
     @After
@@ -246,5 +253,59 @@ class ProfileViewModelTest {
 
         // Assert
         coVerify(exactly = 1) { profileRepo.getProfile() }
+    }
+
+    @Test
+    fun `stats are zero before any quiz`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = newViewModel()
+
+        // Act
+        advanceUntilIdle()
+
+        // Assert
+        assertEquals(QuizStats(sessionsPlayed = 0, bestScore = 0), viewModel.state.value.stats)
+    }
+
+    @Test
+    fun `stored stats are shown`() = runTest(dispatcher) {
+        // Arrange
+        storedStats.value = QuizStats(sessionsPlayed = 3, bestScore = 8)
+        val viewModel = newViewModel()
+
+        // Act
+        advanceUntilIdle()
+
+        // Assert
+        assertEquals(QuizStats(sessionsPlayed = 3, bestScore = 8), viewModel.state.value.stats)
+    }
+
+    @Test
+    fun `finished quiz updates the stats live`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = newViewModel()
+        advanceUntilIdle()
+
+        // Act
+        storedStats.value = QuizStats(sessionsPlayed = 1, bestScore = 7)
+        advanceUntilIdle()
+
+        // Assert
+        assertEquals(QuizStats(sessionsPlayed = 1, bestScore = 7), viewModel.state.value.stats)
+    }
+
+    @Test
+    fun `stats are shown when the profile fails to load`() = runTest(dispatcher) {
+        // Arrange
+        coEvery { profileRepo.getProfile() } returns Result.failure(DomainError.NoConnection)
+        storedStats.value = QuizStats(sessionsPlayed = 2, bestScore = 5)
+        val viewModel = newViewModel()
+
+        // Act
+        advanceUntilIdle()
+
+        // Assert
+        assertEquals(QuizStats(sessionsPlayed = 2, bestScore = 5), viewModel.state.value.stats)
+        assertEquals(R.string.profile_error_no_connection, viewModel.state.value.error)
     }
 }
