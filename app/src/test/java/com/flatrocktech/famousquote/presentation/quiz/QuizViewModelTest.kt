@@ -27,6 +27,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -702,5 +703,84 @@ class QuizViewModelTest {
         assertEquals(0, state.session?.currentIndex)
         assertEquals(0, state.session?.score)
         assertNull(state.lastAnswerCorrect)
+    }
+
+    @Test
+    fun `quiz restarted starts a new session at the first question`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = quizInProgress()
+
+        // Act
+        eventBus.emit(AppEvent.QuizRestarted)
+        testScheduler.advanceUntilIdle()
+
+        // Assert
+        val session = viewModel.state.value.session
+        assertEquals(0, session?.currentIndex)
+        assertEquals(0, session?.score)
+        coVerify(exactly = 2) { quoteRepo.randomQuotes(QUIZ_SIZE) }
+    }
+
+    @Test
+    fun `quiz restarted closes the open answer dialog`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = quizInProgress()
+
+        // Act
+        eventBus.emit(AppEvent.QuizRestarted)
+        testScheduler.advanceUntilIdle()
+
+        // Assert
+        assertNull(viewModel.state.value.lastAnswerCorrect)
+    }
+
+    @Test
+    fun `quiz restarted saves the new session`() = runTest(dispatcher) {
+        // Arrange
+        val savedState = SavedStateHandle()
+        quizInProgress(savedState)
+
+        // Act
+        eventBus.emit(AppEvent.QuizRestarted)
+        testScheduler.advanceUntilIdle()
+
+        // Assert
+        val saved = Json.decodeFromString<SavedQuiz>(savedState.get<String>("quiz")!!)
+        assertEquals(0, saved.currentIndex)
+        assertEquals(0, saved.score)
+        assertNull(saved.lastAnswerCorrect)
+    }
+
+    @Test
+    fun `quiz restarted while syncing starts one session`() = runTest(dispatcher) {
+        // Arrange
+        val sync = CompletableDeferred<Result<Unit>>()
+        coEvery { quoteRepo.syncQuotes() } coAnswers { sync.await() }
+        viewModel()
+        testScheduler.runCurrent()
+        eventBus.emit(AppEvent.QuizRestarted)
+        testScheduler.runCurrent()
+
+        // Act
+        sync.complete(Result.success(Unit))
+        testScheduler.advanceUntilIdle()
+
+        // Assert
+        coVerify(exactly = 1) { quoteRepo.randomQuotes(QUIZ_SIZE) }
+    }
+
+    @Test
+    fun `quiz restarted after a failed sync starts no session`() = runTest(dispatcher) {
+        // Arrange
+        coEvery { quoteRepo.syncQuotes() } returns Result.failure(DomainError.NoConnection)
+        val viewModel = openQuiz()
+
+        // Act
+        eventBus.emit(AppEvent.QuizRestarted)
+        testScheduler.advanceUntilIdle()
+
+        // Assert
+        assertNull(viewModel.state.value.session)
+        assertEquals(R.string.quiz_error_no_connection, viewModel.state.value.syncError)
     }
 }

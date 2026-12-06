@@ -138,7 +138,7 @@
 - [x] Session complete emits `QuizCompleted` event
 ### Session events
 - [x] Quiz discards progress on `Logout` and `SessionExpired`
-- [ ] Quiz restarts on `QuizRestarted`
+- [x] Quiz restarts on `QuizRestarted`
 
 ## 7. Tab 2: Settings
 - [ ] Settings contract and ViewModel

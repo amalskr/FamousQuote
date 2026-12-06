@@ -16,7 +16,6 @@ import com.flatrocktech.famousquote.domain.repository.StatsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -37,7 +36,7 @@ class QuizViewModel(
     init {
         val saved = savedQuiz()
         if (saved != null) restore(saved) else syncQuotes()
-        discardProgressWhenSessionEnds()
+        observeAppEvents()
     }
 
     fun onIntent(intent: QuizIntent) {
@@ -126,18 +125,29 @@ class QuizViewModel(
         savedState[KEY_QUIZ] = Json.encodeToString(session.toSaved(lastAnswerCorrect))
     }
 
-    // Logout or a failed refresh ends the session: drop the quiz so the next login starts clean
-    private fun discardProgressWhenSessionEnds() {
+    // Logout or a failed refresh drops the quiz so the next login starts clean;
+    // QuizRestarted (mode changed in Settings) starts a new quiz
+    private fun observeAppEvents() {
         viewModelScope.launch {
-            eventBus.events
-                .filter { it == AppEvent.Logout || it == AppEvent.SessionExpired }
-                .collect { discardProgress() }
+            eventBus.events.collect { event ->
+                when (event) {
+                    AppEvent.Logout, AppEvent.SessionExpired -> discardProgress()
+                    AppEvent.QuizRestarted -> restart()
+                    AppEvent.QuizCompleted -> Unit
+                }
+            }
         }
     }
 
     private fun discardProgress() {
         savedState.remove<String>(KEY_QUIZ)
         _state.value = QuizState()
+    }
+
+    // Only once quotes are ready: a running or failed sync starts a fresh quiz on its own
+    private suspend fun restart() {
+        if (_state.value.session == null) return
+        startSession()
     }
 
     private fun restore(saved: SavedQuiz) {
