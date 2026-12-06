@@ -143,12 +143,25 @@
 ## 7. Tab 2: Settings
 - [x] Settings contract and ViewModel
 - [x] Binary / Multiple choice switch
-- [ ] Persist mode across launches (DataStore)
-- [ ] Changing mode emits `QuizRestarted`
+### Persist mode across launches (DataStore)
+- [x] `SettingsRepository` in `domain`, `SettingsRepositoryImpl` with DataStore (Binary until a mode is saved)
+- [ ] Settings state comes from `SettingsRepository.quizMode()`
+- [ ] `SelectMode` saves the mode right away (no saving on leave, survives process death)
+- [ ] Quiz reads the saved mode when it starts a session
+### Changing mode emits `QuizRestarted`
+- [ ] Emit `QuizRestarted` only when the new mode differs from the saved one (quiz restarts right away, while still on Settings)
+### Snackbar
 - [ ] Show "New quiz started" snackbar once on whichever tab is open
 - [ ] Snackbar does not repeat after rotation or returning to a tab
+### Debug
 - [ ] Debug only: no connection switch
-- [ ] Tests: mode saved, restart event, snackbar shown once
+### Tests
+- [x] Repository: Binary by default, saved mode read back
+- [ ] Settings: selecting a new mode saves it and emits `QuizRestarted` once
+- [ ] Settings: selecting the same mode neither saves nor emits
+- [ ] Settings: saved mode shown after a new ViewModel (process death)
+- [ ] Quiz: new session uses the saved mode
+- [ ] Snackbar shown once
 
 ## 8. Improvements
 - [ ] Test rotation, process death and API 26
