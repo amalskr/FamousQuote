@@ -14,11 +14,13 @@ import com.flatrocktech.famousquote.data.local.token.KeystoreTokenCipher
 import com.flatrocktech.famousquote.data.local.token.TokenCipher
 import com.flatrocktech.famousquote.data.local.token.TokenStorage
 import com.flatrocktech.famousquote.data.repository.AuthRepositoryImpl
+import com.flatrocktech.famousquote.data.repository.BadgeRepositoryImpl
 import com.flatrocktech.famousquote.data.repository.ProfileRepositoryImpl
 import com.flatrocktech.famousquote.data.repository.QuoteRepositoryImpl
 import com.flatrocktech.famousquote.data.repository.SettingsRepositoryImpl
 import com.flatrocktech.famousquote.data.repository.StatsRepositoryImpl
 import com.flatrocktech.famousquote.domain.repository.AuthRepository
+import com.flatrocktech.famousquote.domain.repository.BadgeRepository
 import com.flatrocktech.famousquote.domain.repository.ProfileRepository
 import com.flatrocktech.famousquote.domain.repository.QuoteRepository
 import com.flatrocktech.famousquote.domain.repository.SettingsRepository
@@ -35,10 +37,13 @@ private val Context.quizStatsDataStore: DataStore<Preferences> by preferencesDat
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
+private val Context.badgeDataStore: DataStore<Preferences> by preferencesDataStore(name = "badges")
+
 private val AUTH_DATA_STORE = named("authDataStore")
 private val QUOTE_SYNC_DATA_STORE = named("quoteSyncDataStore")
 private val QUIZ_STATS_DATA_STORE = named("quizStatsDataStore")
 private val SETTINGS_DATA_STORE = named("settingsDataStore")
+private val BADGE_DATA_STORE = named("badgeDataStore")
 
 // Network, database, storage and repository implementations
 val dataModule = module {
@@ -58,4 +63,6 @@ val dataModule = module {
     single<StatsRepository> { StatsRepositoryImpl(dataStore = get(QUIZ_STATS_DATA_STORE)) }
     single(SETTINGS_DATA_STORE) { androidContext().settingsDataStore }
     single<SettingsRepository> { SettingsRepositoryImpl(dataStore = get(SETTINGS_DATA_STORE)) }
+    single(BADGE_DATA_STORE) { androidContext().badgeDataStore }
+    single<BadgeRepository> { BadgeRepositoryImpl(dataStore = get(BADGE_DATA_STORE)) }
 }

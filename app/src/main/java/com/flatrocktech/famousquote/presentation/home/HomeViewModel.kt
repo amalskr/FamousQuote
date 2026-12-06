@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.flatrocktech.famousquote.domain.event.AppEvent
 import com.flatrocktech.famousquote.domain.event.AppEventBus
+import com.flatrocktech.famousquote.domain.repository.BadgeRepository
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,6 +18,7 @@ import kotlinx.coroutines.launch
 class HomeViewModel(
     private val savedStateHandle: SavedStateHandle,
     private val eventBus: AppEventBus,
+    private val badgeRepo: BadgeRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
@@ -29,12 +31,22 @@ class HomeViewModel(
 
     // Home holds every tab, so the snackbar shows on whichever tab is open.
     // Each restart is delivered once: not again after rotation or a tab change
+    // A finished quiz sets the Profile badge; logout clears it in SessionEndListener
     init {
         viewModelScope.launch {
             eventBus.events.collect { event ->
-                if (event == AppEvent.QuizRestarted) _effect.send(HomeEffect.ShowQuizRestarted)
+                when (event) {
+                    AppEvent.QuizRestarted -> _effect.send(HomeEffect.ShowQuizRestarted)
+                    AppEvent.QuizCompleted -> badgeRepo.setProfileBadge(true)
+                    else -> Unit
+                }
             }
         }
+        viewModelScope.launch {
+            badgeRepo.profileBadge().collect { isShown -> _state.update { it.copy(showProfileBadge = isShown) } }
+        }
+        // Profile restored as the open tab (process death) counts as opening it
+        if (_state.value.selectedTab == HomeTab.Profile) clearProfileBadge()
     }
 
     fun onIntent(intent: HomeIntent) {
@@ -47,6 +59,11 @@ class HomeViewModel(
     private fun selectTab(tab: HomeTab) {
         savedStateHandle[KEY_SELECTED_TAB] = tab
         _state.update { it.copy(selectedTab = tab) }
+        if (tab == HomeTab.Profile) clearProfileBadge()
+    }
+
+    private fun clearProfileBadge() {
+        viewModelScope.launch { badgeRepo.setProfileBadge(false) }
     }
 
     private companion object {

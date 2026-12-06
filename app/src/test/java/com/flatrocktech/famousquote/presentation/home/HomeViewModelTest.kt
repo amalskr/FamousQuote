@@ -3,6 +3,7 @@ package com.flatrocktech.famousquote.presentation.home
 import androidx.lifecycle.SavedStateHandle
 import com.flatrocktech.famousquote.domain.event.AppEvent
 import com.flatrocktech.famousquote.domain.event.AppEventBus
+import com.flatrocktech.famousquote.domain.repository.InMemoryBadgeRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -14,6 +15,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -23,10 +25,11 @@ class HomeViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
     private val eventBus = AppEventBus()
+    private val badgeRepo = InMemoryBadgeRepository()
 
     // Opens Home and waits until it listens to app events
-    private fun TestScope.openHome(): HomeViewModel {
-        val viewModel = HomeViewModel(SavedStateHandle(), eventBus)
+    private fun TestScope.openHome(savedState: SavedStateHandle = SavedStateHandle()): HomeViewModel {
+        val viewModel = HomeViewModel(savedState, eventBus, badgeRepo)
         testScheduler.advanceUntilIdle()
         return viewModel
     }
@@ -121,5 +124,88 @@ class HomeViewModelTest {
 
         // Assert
         assertEquals(listOf(HomeEffect.ShowQuizRestarted), effects)
+    }
+
+    @Test
+    fun `badge is hidden by default`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = openHome()
+
+        // Act
+        val isShown = viewModel.state.value.showProfileBadge
+
+        // Assert
+        assertFalse(isShown)
+    }
+
+    @Test
+    fun `quiz completed shows the badge`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = openHome()
+
+        // Act
+        eventBus.emit(AppEvent.QuizCompleted)
+        testScheduler.advanceUntilIdle()
+
+        // Assert
+        assertTrue(viewModel.state.value.showProfileBadge)
+        assertTrue(badgeRepo.isShown)
+    }
+
+    @Test
+    fun `opening Profile clears the badge`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = openHome()
+        eventBus.emit(AppEvent.QuizCompleted)
+        testScheduler.advanceUntilIdle()
+
+        // Act
+        viewModel.onIntent(HomeIntent.SelectTab(HomeTab.Profile))
+        testScheduler.advanceUntilIdle()
+
+        // Assert
+        assertFalse(viewModel.state.value.showProfileBadge)
+        assertFalse(badgeRepo.isShown)
+    }
+
+    @Test
+    fun `opening another tab keeps the badge`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = openHome()
+        eventBus.emit(AppEvent.QuizCompleted)
+        testScheduler.advanceUntilIdle()
+
+        // Act
+        viewModel.onIntent(HomeIntent.SelectTab(HomeTab.Settings))
+        testScheduler.advanceUntilIdle()
+
+        // Assert
+        assertTrue(viewModel.state.value.showProfileBadge)
+    }
+
+    @Test
+    fun `saved badge is shown after process death`() = runTest(dispatcher) {
+        // Arrange
+        badgeRepo.setProfileBadge(true)
+
+        // Act
+        val restored = openHome()
+
+        // Assert
+        assertTrue(restored.state.value.showProfileBadge)
+    }
+
+    @Test
+    fun `restored on the Profile tab clears the badge`() = runTest(dispatcher) {
+        // Arrange
+        badgeRepo.setProfileBadge(true)
+        val savedState = SavedStateHandle(mapOf("selected_tab" to HomeTab.Profile))
+
+        // Act
+        val restored = openHome(savedState)
+
+        // Assert
+        assertFalse(restored.state.value.showProfileBadge)
+        assertFalse(badgeRepo.isShown)
     }
 }

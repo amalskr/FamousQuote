@@ -2,6 +2,8 @@ package com.flatrocktech.famousquote.presentation.home
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -17,6 +19,8 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flatrocktech.famousquote.R
@@ -61,7 +65,7 @@ private fun HomeContent(
                     NavigationBarItem(
                         selected = tab == state.selectedTab,
                         onClick = { onIntent(HomeIntent.SelectTab(tab)) },
-                        icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                        icon = { TabIcon(tab = tab, showBadge = tab == HomeTab.Profile && state.showProfileBadge) },
                         label = { Text(stringResource(tab.label)) },
                     )
                 }
@@ -79,10 +83,30 @@ private fun HomeContent(
     }
 }
 
+@Composable
+private fun TabIcon(tab: HomeTab, showBadge: Boolean) {
+    val badgeDescription = stringResource(R.string.home_profile_badge)
+    BadgedBox(
+        badge = {
+            if (showBadge) Badge(modifier = Modifier.semantics { contentDescription = badgeDescription })
+        },
+    ) {
+        Icon(painterResource(tab.icon), contentDescription = null)
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun HomeContentPreview() {
     FamousQuoteTheme {
         HomeContent(state = HomeState(), onIntent = {})
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HomeContentBadgePreview() {
+    FamousQuoteTheme {
+        HomeContent(state = HomeState(showProfileBadge = true), onIntent = {})
     }
 }

@@ -12,6 +12,7 @@ enum class HomeTab(@StringRes val label: Int, @DrawableRes val icon: Int) {
 
 data class HomeState(
     val selectedTab: HomeTab = HomeTab.Quiz,
+    val showProfileBadge: Boolean = false,
 )
 
 sealed interface HomeIntent {

@@ -85,7 +85,7 @@
 - [x] App event bus in `domain/event` (Logout, SessionExpired, QuizRestarted, QuizCompleted)
 - [x] Logout calls `/auth/logout` (best effort) and always clears tokens, even offline
 - [x] Logout or failed refresh returns to Login with empty back stack
-- [ ] Login again starts clean (no old quiz, badge or snackbar)
+- [x] Login again starts clean (no old quiz, badge or snackbar)
 
 ## 5. Tab 3: Profile
 ### Mock profile API
@@ -99,12 +99,12 @@
 - [x] Show sessions played and best score (0 until quizzes are played in #6)
 - [x] Logout button with confirmation dialog (emits `Logout`)
 ### Badge
-- [ ] Badge on Profile tab after `QuizCompleted` (event sent from #6 Quiz)
-- [ ] Clear badge when Profile tab opens, badge survives process death
-- [ ] Badge cleared on logout
+- [x] Badge on Profile tab after `QuizCompleted` (event sent from #6 Quiz)
+- [x] Clear badge when Profile tab opens, badge survives process death
+- [x] Badge cleared on logout
 ### Tests
 - [ ] Profile ViewModel: load, error, logout confirmation
-- [ ] Badge: shown after session, cleared on open
+- [x] Badge: shown after session, cleared on open
 
 ## 6. Tab 1: Quiz
 ### Mock quotes API
