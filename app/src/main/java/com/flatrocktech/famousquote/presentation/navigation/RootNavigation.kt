@@ -20,6 +20,7 @@ fun RootNavigation(startRoute: NavKey, eventBus: AppEventBus = koinInject()) {
     val backStack = rememberNavBackStack(startRoute)
 
     // Logout and a failed refresh both end the session: back to Login with an empty back stack
+    // Clearing the back stack is a second safety net; the quiz discards its own progress on the event
     LaunchedEffect(eventBus) {
         eventBus.events.collect { event ->
             val sessionEnded = event == AppEvent.Logout || event == AppEvent.SessionExpired

@@ -16,6 +16,7 @@ import com.flatrocktech.famousquote.domain.repository.StatsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -36,6 +37,7 @@ class QuizViewModel(
     init {
         val saved = savedQuiz()
         if (saved != null) restore(saved) else syncQuotes()
+        discardProgressWhenSessionEnds()
     }
 
     fun onIntent(intent: QuizIntent) {
@@ -122,6 +124,20 @@ class QuizViewModel(
     private fun showQuiz(session: QuizSession, lastAnswerCorrect: Boolean?) {
         _state.update { it.copy(session = session, lastAnswerCorrect = lastAnswerCorrect) }
         savedState[KEY_QUIZ] = Json.encodeToString(session.toSaved(lastAnswerCorrect))
+    }
+
+    // Logout or a failed refresh ends the session: drop the quiz so the next login starts clean
+    private fun discardProgressWhenSessionEnds() {
+        viewModelScope.launch {
+            eventBus.events
+                .filter { it == AppEvent.Logout || it == AppEvent.SessionExpired }
+                .collect { discardProgress() }
+        }
+    }
+
+    private fun discardProgress() {
+        savedState.remove<String>(KEY_QUIZ)
+        _state.value = QuizState()
     }
 
     private fun restore(saved: SavedQuiz) {

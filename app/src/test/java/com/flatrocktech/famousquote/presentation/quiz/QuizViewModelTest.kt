@@ -636,4 +636,71 @@ class QuizViewModelTest {
         assertEquals(listOf(AppEvent.QuizCompleted), events)
         assertEquals(true, viewModel.state.value.session?.isFinished)
     }
+
+    // Quiz with one answered question and the answer dialog open
+    private fun TestScope.quizInProgress(savedState: SavedStateHandle = SavedStateHandle()): QuizViewModel {
+        val viewModel = openQuiz(savedState)
+        viewModel.onIntent(QuizIntent.AnswerBinary(isYes = true))
+        viewModel.onIntent(QuizIntent.NextQuestion)
+        viewModel.onIntent(QuizIntent.AnswerBinary(isYes = true))
+        return viewModel
+    }
+
+    @Test
+    fun `logout discards quiz progress`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = quizInProgress()
+
+        // Act
+        eventBus.emit(AppEvent.Logout)
+        testScheduler.advanceUntilIdle()
+
+        // Assert
+        assertEquals(QuizState(), viewModel.state.value)
+    }
+
+    @Test
+    fun `logout removes the saved quiz`() = runTest(dispatcher) {
+        // Arrange
+        val savedState = SavedStateHandle()
+        quizInProgress(savedState)
+
+        // Act
+        eventBus.emit(AppEvent.Logout)
+        testScheduler.advanceUntilIdle()
+
+        // Assert
+        assertFalse(savedState.contains("quiz"))
+    }
+
+    @Test
+    fun `session expired discards quiz progress`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = quizInProgress()
+
+        // Act
+        eventBus.emit(AppEvent.SessionExpired)
+        testScheduler.advanceUntilIdle()
+
+        // Assert
+        assertEquals(QuizState(), viewModel.state.value)
+    }
+
+    @Test
+    fun `new quiz starts clean after a logout discard`() = runTest(dispatcher) {
+        // Arrange
+        val viewModel = quizInProgress()
+        eventBus.emit(AppEvent.Logout)
+        testScheduler.advanceUntilIdle()
+
+        // Act
+        viewModel.onIntent(QuizIntent.Retry)
+        testScheduler.advanceUntilIdle()
+
+        // Assert
+        val state = viewModel.state.value
+        assertEquals(0, state.session?.currentIndex)
+        assertEquals(0, state.session?.score)
+        assertNull(state.lastAnswerCorrect)
+    }
 }

@@ -137,12 +137,8 @@
 - [x] Save sessions played and best score (`StatsRepository` from #5)
 - [x] Session complete emits `QuizCompleted` event
 ### Session events
-- [ ] Quiz discards progress on `Logout` and `SessionExpired`
+- [x] Quiz discards progress on `Logout` and `SessionExpired`
 - [ ] Quiz restarts on `QuizRestarted`
-### Tests
-- [ ] Quiz logic: no repeats, binary and multiple choice questions, scoring
-- [x] Quiz ViewModel: single answer on fast taps, restore after process death
-- [ ] Quote sync: all pages saved, failure and retry
 
 ## 7. Tab 2: Settings
 - [ ] Settings contract and ViewModel
@@ -155,8 +151,6 @@
 - [ ] Tests: mode saved, restart event, snackbar shown once
 
 ## 8. Improvements
-- [ ] Apply wireframes
 - [ ] Test rotation, process death and API 26
 - [ ] Release build with R8 works
 - [ ] README (architecture, key decisions, trade offs, AI note)
-- [ ] Push repo and email Kameliya
