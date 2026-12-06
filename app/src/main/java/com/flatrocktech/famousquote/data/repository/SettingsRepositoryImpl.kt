@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 // Settings in DataStore; the mode is stored by name and stays after logout
+// app_prefs is shared: edit only this class's keys, never clear()
 class SettingsRepositoryImpl(
     private val dataStore: DataStore<Preferences>,
 ) : SettingsRepository {

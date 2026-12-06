@@ -18,7 +18,7 @@ class StatsRepositoryImplTest {
     private fun TestScope.repository() = StatsRepositoryImpl(
         PreferenceDataStoreFactory.create(
             scope = backgroundScope,
-            produceFile = { tempFolder.newFile("quiz_stats.preferences_pb") },
+            produceFile = { tempFolder.newFile("app_prefs.preferences_pb") },
         ),
     )
 

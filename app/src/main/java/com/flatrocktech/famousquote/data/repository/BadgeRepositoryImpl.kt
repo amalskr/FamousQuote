@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 // Badge flag in DataStore, so it survives process death and app restart
+// app_prefs is shared: edit only this class's keys, never clear()
 class BadgeRepositoryImpl(
     private val dataStore: DataStore<Preferences>,
 ) : BadgeRepository {

@@ -18,7 +18,7 @@ class DataStoreQuoteSyncStorageTest {
 
     private fun TestScope.dataStore(): DataStore<Preferences> = PreferenceDataStoreFactory.create(
         scope = backgroundScope,
-        produceFile = { tempFolder.newFile("quote_sync.preferences_pb") },
+        produceFile = { tempFolder.newFile("app_prefs.preferences_pb") },
     )
 
     @Test

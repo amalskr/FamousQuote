@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 // Quiz stats in DataStore; they stay after logout
+// app_prefs is shared: edit only this class's keys, never clear()
 class StatsRepositoryImpl(
     private val dataStore: DataStore<Preferences>,
 ) : StatsRepository {

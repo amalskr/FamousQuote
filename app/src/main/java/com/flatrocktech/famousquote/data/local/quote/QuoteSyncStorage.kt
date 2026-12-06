@@ -12,6 +12,7 @@ interface QuoteSyncStorage {
     suspend fun setSynced(synced: Boolean)
 }
 
+// app_prefs is shared: edit only this class's keys, never clear()
 class DataStoreQuoteSyncStorage(
     private val dataStore: DataStore<Preferences>,
 ) : QuoteSyncStorage {

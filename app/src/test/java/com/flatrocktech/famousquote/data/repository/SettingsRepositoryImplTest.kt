@@ -21,7 +21,7 @@ class SettingsRepositoryImplTest {
 
     private fun TestScope.dataStore(): DataStore<Preferences> = PreferenceDataStoreFactory.create(
         scope = backgroundScope,
-        produceFile = { tempFolder.newFile("settings.preferences_pb") },
+        produceFile = { tempFolder.newFile("app_prefs.preferences_pb") },
     )
 
     @Test

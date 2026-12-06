@@ -18,7 +18,7 @@ class BadgeRepositoryImplTest {
     private fun TestScope.repository() = BadgeRepositoryImpl(
         PreferenceDataStoreFactory.create(
             scope = backgroundScope,
-            produceFile = { tempFolder.newFile("badges.preferences_pb") },
+            produceFile = { tempFolder.newFile("app_prefs.preferences_pb") },
         ),
     )
 
