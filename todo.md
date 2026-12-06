@@ -165,5 +165,5 @@
 
 ## 8. Improvements
 - [ ] Test rotation, process death and API 26
-- [ ] Release build with R8 works
+- [x] Release build with R8 works
 - [ ] README (architecture, key decisions, trade offs, AI note)
