@@ -151,8 +151,8 @@
 ### Changing mode emits `QuizRestarted`
 - [x] Emit `QuizRestarted` only when the new mode differs from the saved one (quiz restarts right away, while still on Settings)
 ### Snackbar
-- [ ] Show "New quiz started" snackbar once on whichever tab is open
-- [ ] Snackbar does not repeat after rotation or returning to a tab
+- [x] Show "New quiz started" snackbar once on whichever tab is open
+- [x] Snackbar does not repeat after rotation or returning to a tab
 ### Debug
 - [ ] Debug only: no connection switch
 ### Tests
@@ -161,7 +161,7 @@
 - [x] Settings: selecting the same mode neither saves nor emits
 - [x] Settings: saved mode shown after a new ViewModel (process death)
 - [x] Quiz: new session uses the saved mode
-- [ ] Snackbar shown once
+- [x] Snackbar shown once
 
 ## 8. Improvements
 - [ ] Test rotation, process death and API 26

@@ -17,3 +17,7 @@ data class HomeState(
 sealed interface HomeIntent {
     data class SelectTab(val tab: HomeTab) : HomeIntent
 }
+
+sealed interface HomeEffect {
+    data object ShowQuizRestarted : HomeEffect // "New quiz started" snackbar
+}
