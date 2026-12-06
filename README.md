@@ -10,7 +10,7 @@ There is no real backend. A mock API runs inside the real network stack, so the 
 | **Min SDK** | 26 (Android 8.0), phone only, portrait and landscape |
 | **Language** | Kotlin |
 | **UI** | Jetpack Compose, Material 3, Navigation 3 |
-| **Architecture** | Clean Architecture (domain, data, presentation) with MVI |
+| **Architecture** | Clean Architecture in three Gradle modules (`:domain`, `:data`, `:app`) with MVI |
 | **Libraries** | Koin, Ktor (OkHttp engine), Room, DataStore, kotlinx.serialization, SplashScreen API |
 | **Tests** | JUnit 4, MockK, Turbine, Koin test (360+ unit tests) |
 
@@ -28,7 +28,7 @@ There is no real backend. A mock API runs inside the real network stack, so the 
 
 ```bash
 ./gradlew :app:installDebug        # build and install the debug app
-./gradlew :app:testDebugUnitTest   # run all unit tests, including debug-only ones
+./gradlew test                     # run all unit tests in every module, including debug-only ones
 ./gradlew :app:assembleRelease     # release build with R8
 ```
 
@@ -42,8 +42,8 @@ Debug builds include two testing tools (see [How to test](#how-to-test)). Releas
 |---|---|---|
 | Latest Android technologies | ✅ | Compose, Material 3, Navigation 3, Kotlin coroutines and Flow, SplashScreen API |
 | MVI in the presentation layer | ✅ | Each screen has a `Contract` (State, Intent, Effect) and a ViewModel with `onIntent()` |
-| Clean Architecture with clear boundaries | ✅ | `domain`, `data`, `presentation` packages; dependencies point inward |
-| Domain layer has no Android dependencies | ✅ | `DomainLayerTest` fails the build if `domain` imports Android, AndroidX, Ktor, OkHttp, Koin or serialization |
+| Clean Architecture with clear boundaries | ✅ | `:domain`, `:data` and `:app` Gradle modules; dependencies point inward and the compiler enforces them |
+| Domain layer has no Android dependencies | ✅ | `:domain` is a Kotlin/JVM module with only coroutines on its classpath, so an Android, Ktor, Koin or serialization import does not compile |
 | Mock API data cached in a local database (offline-first) | ✅ | Quotes synced into Room; the quiz only reads from Room |
 | Android 8.0+, phone only, portrait and landscape | ✅ | `minSdk = 26`; every screen scrolls and works in landscape |
 
@@ -52,14 +52,14 @@ Debug builds include two testing tools (see [How to test](#how-to-test)). Releas
 | Requirement | Status | Where / how |
 |---|---|---|
 | Mock inside the app, behind the real network stack | ✅ | `MockInterceptor` inside the OkHttp engine used by Ktor |
-| Real server needs only a new base URL | ✅ | `BASE_URL` in `app/build.gradle.kts`; other hosts go to the real network |
+| Real server needs only a new base URL | ✅ | `BASE_URL` in `data/build.gradle.kts`; other hosts go to the real network |
 | `POST /auth/login`, `POST /auth/refresh`, `GET /auth/me`, `GET /quotes?limit=&skip=` | ✅ | `MockAuthApi`, `MockQuotesApi` |
 | At least 100 quotes, bundled | ✅ | 115 quotes in `assets/quotes.json` |
 | One valid user, anything else 401 | ✅ | `candidate` / `quiz2026` in `MockUsers` |
 | Access token expires after 1 minute; missing or expired token returns 401 | ✅ | `MockTokenStore`, `BearerCheck` |
 | Every call takes 300 to 1500 ms | ✅ | Random delay in `MockInterceptor` |
 | About 10% of calls fail with 500 | ✅ | Random failure in `MockInterceptor` |
-| Debug-only switch simulates no connection | ✅ | `NoConnectionInterceptor` in `src/debug` |
+| Debug-only switch simulates no connection | ✅ | `NoConnectionInterceptor` in `:data` `src/debug` |
 
 ### App behaviour
 
@@ -129,17 +129,35 @@ Debug builds include two testing tools (see [How to test](#how-to-test)). Releas
 
 ## Architecture
 
-One `:app` module, with Clean Architecture layers as packages:
+Three Gradle modules, one per Clean Architecture layer. Package names are the same in every module (`com.flatrocktech.famousquote.domain`, `.data`, `.presentation`).
 
 ```
-com.flatrocktech.famousquote
-├── domain        Pure Kotlin: models, repository interfaces, QuizEngine, AppEventBus, DomainError
-├── data          Repository implementations, Ktor client, mock API, Room, DataStore, token storage
-├── presentation  Compose screens, one Contract + ViewModel per screen, navigation, theme
-└── di            Koin modules (network, data, domain, presentation, build type)
+          ┌────────────────────────────────┐
+          │              :app              │
+          │      Android application       │
+          │ presentation, navigation, Koin │
+          └───────┬────────────────┬───────┘
+                  │                │
+                  ▼                ▼
+        ┌──────────────┐  ┌───────────────────┐
+        │   :domain    │◄─│       :data       │
+        │  Kotlin/JVM  │  │  Android library  │
+        └──────────────┘  └───────────────────┘
 ```
 
-Dependencies point inward: `presentation → domain ← data`.
+| Module | Type | Contents |
+|---|---|---|
+| `:domain` | Kotlin/JVM library | Models, repository interfaces, `QuizEngine`, `AppEventBus`, `SessionEndListener`, `DomainError`. Only depends on kotlinx-coroutines. |
+| `:data` | Android library | Repository implementations, Ktor client, mock API, Room, DataStore, token storage, DTOs and mappers, `quotes.json`, `BASE_URL`, backup rules. Exposes one Koin module, `dataModule`. Debug interceptors in `src/debug`. |
+| `:app` | Android application | Compose screens, one Contract + ViewModel per screen, navigation, theme, `MainActivity`, `FamousQuoteApp`. Assembles the Koin modules. Debug tools UI in `src/debug`. |
+
+Dependencies point inward: `:app → :domain ← :data`, and `:app → :data` only to start Koin and, in debug builds, to reach the debug switches. All module dependencies use `implementation`, so Ktor, Room and DataStore stay hidden inside `:data`. The one `api` dependency is kotlinx-coroutines in `:domain`, because `Flow`, `SharedFlow` and `CoroutineScope` are part of its public types.
+
+### Why modules
+
+- **Compile-time boundaries.** `:domain` cannot see Android, the network or `:data`, and `:app` cannot see Ktor or Room. A wrong import fails the build instead of waiting for a review or a test.
+- **Faster incremental builds.** A change in one module recompiles that module and the ones that depend on it, not the whole app. `:domain` builds and tests as plain JVM code.
+- **Clear ownership.** Each module owns its code, tests, resources and Koin wiring. Tests sit next to the code they cover, and shared domain test doubles live in `:domain` test fixtures.
 
 ### Presentation: MVI
 
@@ -213,14 +231,14 @@ Each repository owns only its own keys in `app_prefs` and never clears the whole
 
 ## Key decisions
 
-- **One module, layers as packages.** The app is small, so Gradle modules would add setup without much benefit. `DomainLayerTest` enforces the domain boundary instead.
+- **Three modules, one per layer.** The compiler enforces the layer boundaries, so no architecture test is needed. See [Why modules](#why-modules).
 - **No use cases.** ViewModels call domain repository interfaces directly. The real business logic, building and scoring a quiz, lives in `QuizEngine`. Pass-through use cases would add files without behaviour.
 - **MVI without a base class.** Every screen follows the same State / Intent / Effect shape. A base class would mostly hide which screens use Effects.
 - **Mock inside OkHttp, not a fake repository.** Serialization, the Bearer header, token refresh, error mapping and timeouts all run for real. Only the server is simulated.
 - **Errors mapped in `data`.** `domain` and `presentation` know nothing about HTTP.
 - **Event bus for cross-feature reactions.** Logout, session expiry, mode changes and quiz completion affect several screens. One bus keeps them independent and testable on their own.
 - **Koin over Hilt.** Plain Kotlin DSL and no annotation processing. `KoinModulesTest` checks the dependency graph at test time.
-- **Debug tools through source sets.** Debug tools live in `src/debug`; `src/release` has empty versions, so release builds contain none of that code.
+- **Debug tools through source sets.** Debug tools live in `src/debug` of the module that owns them (interceptors in `:data`, UI in `:app`); `src/release` has empty versions, so release builds contain none of that code.
 - **Two DataStore files.** Tokens are separate so they can be excluded from backup and cleared alone; everything else shares `app_prefs`.
 
 ## How to test
@@ -261,12 +279,12 @@ Debug builds have two tools in the **Debug** card on the Settings tab. The no co
 ### Automated tests
 
 ```bash
-./gradlew :app:testDebugUnitTest
+./gradlew test
 ```
 
 | Area | Examples |
 |---|---|
-| Architecture | `DomainLayerTest` (domain boundary), `KoinModulesTest` (dependency graph) |
+| Architecture | `KoinModulesTest` (dependency graph); module boundaries are checked by the compiler |
 | Mock API | Credentials, token expiry, Bearer checks, paging, delay and failure behaviour |
 | Network | Silent refresh with parallel calls, rejected refresh, error mapping, no connection, session expiry on the real stack |
 | Data | Repositories with real DataStore files and in-memory Room/DAO doubles, token encryption |
