@@ -1,7 +1,7 @@
 package com.flatrocktech.famousquote.data.remote
 
 import android.util.Log
-import com.flatrocktech.famousquote.BuildConfig
+import com.flatrocktech.famousquote.data.BuildConfig
 import com.flatrocktech.famousquote.data.local.token.TokenStorage
 import com.flatrocktech.famousquote.domain.event.AppEventBus
 import io.ktor.client.HttpClient

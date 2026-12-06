@@ -2,6 +2,7 @@
    Backup rules for API 31 and above (API 30 and below uses backup_rules.xml).
    Auth tokens are encrypted with a Keystore key that never leaves the device,
    so keep them out of both cloud backup and device-to-device transfer.
+   The path matches preferencesDataStore(name = "auth_tokens") in DataModule.
 -->
 <data-extraction-rules>
     <cloud-backup>
