@@ -1,0 +1,6 @@
+<resources>
+    <string name="debug_section">Debug</string>
+    <string name="debug_simulate_no_connection">Simulate no connection</string>
+    <string name="debug_expire_session">Expire session</string>
+    <string name="debug_expire_session_hint">Session expires on the next API call. If you are still here (no connection), turn the switch off and tap again.</string>
+</resources>
