@@ -15,8 +15,9 @@ android {
         applicationId = "com.flatrocktech.famousquote"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        // CI passes -PversionCode and -PversionName on release; local builds use the defaults
+        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 1
+        versionName = (findProperty("versionName") as String?) ?: "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -24,8 +25,23 @@ android {
         buildConfigField("String", "BASE_URL", "\"https://mock.famousquote.app/\"")
     }
 
+    // Release key comes from environment variables set by the release workflow.
+    // Without them (local builds) the release APK is built unsigned.
+    val releaseKeystore = System.getenv("RELEASE_KEYSTORE_PATH")
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             // Standard R8 setup: shrink, optimize and obfuscate the whole app
             isMinifyEnabled = true
             isShrinkResources = true
