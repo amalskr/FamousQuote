@@ -14,8 +14,35 @@ There is no real backend. A mock API runs inside the real network stack, so the 
 | **Libraries** | Koin, Ktor (OkHttp engine), Room, DataStore, kotlinx.serialization, SplashScreen API |
 | **Tests** | JUnit 4, MockK, Turbine, Koin test (360+ unit tests) |
 
+## Screenshots
+
+### Quiz
+
+| Binary | Multiple choice | Results |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/quiz_binary.png" width="240" alt="Binary question with Yes and No buttons"> | <img src="docs/screenshots/quiz_multiple_choice.png" width="240" alt="Multiple choice question with A, B and C options"> | <img src="docs/screenshots/quiz_results.png" width="240" alt="Quiz complete with score ring and Start again"> |
+
+### Answer dialog
+
+| Correct | Wrong |
+|:---:|:---:|
+| <img src="docs/screenshots/answer_correct.png" width="240" alt="Correct answer dialog with green tick"> | <img src="docs/screenshots/answer_wrong.png" width="240" alt="Wrong answer dialog with red cross"> |
+
+### Applied UI
+
+- **Dynamic color (Material You):** on Android 12+ the colors come from the user's wallpaper. Android 8 to 11 falls back to a fixed Material 3 color scheme.
+- **Light and dark mode:** every screen, the splash and the app window follow the system setting, with no white flash in dark mode.
+- **Splash screen:** quote mark app icon on a wallpaper-colored circle, background matched to the app.
+- **Login:** brand header (quote mark, app name, tagline), field icons, show/hide password, red (#F00) error label under each field.
+- **Quiz header:** "Quiz" title, "Question X of 10" pill and a progress bar, with the quote in a card.
+- **Binary question:** "Is it by **Author?**" with a filled Yes (tick) and an outlined No (cross) button.
+- **Multiple choice question:** one tappable card per author with an A / B / C badge.
+- **Answer dialog:** green tick and "Correct!" or red cross and "Sorry, you are wrong!", the right author in bold, full-width OK.
+- **Results:** animated score ring (for example 3 / 10), a one-line summary and a full-width Start again button.
+
 ## Contents
 
+- [Screenshots](#screenshots)
 - [Build and run](#build-and-run)
 - [Requirements coverage](#requirements-coverage)
 - [Architecture](#architecture)
