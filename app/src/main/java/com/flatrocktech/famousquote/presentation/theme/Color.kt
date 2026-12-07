@@ -12,3 +12,9 @@ val Pink40 = Color(0xFF7D5260)
 
 // Field error labels, #F00 as required
 val FieldErrorRed = Color(0xFFFF0000)
+
+// Green for correct answers; Material 3 has no success role, so it is fixed (not dynamic)
+val SuccessLight = Color(0xFF2E7D32)
+val SuccessContainerLight = Color(0xFFD7F3DA)
+val SuccessDark = Color(0xFF8BD69A)
+val SuccessContainerDark = Color(0xFF1E4D2B)
