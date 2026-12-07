@@ -1,6 +1,7 @@
 # Builds a signed release APK and publishes it as a GitHub Release.
-# Runs after a merge into main, waits for approval on the "production" environment,
-# and sets the version automatically: versionCode = run number, versionName = 1.0.<run number>.
+# Runs automatically on every push to main (merged pull requests). The "production"
+# environment holds the signing secrets and only allows protected branches (main).
+# Version is set automatically: versionCode = run number, versionName = 1.0.<run number>.
 name: Release
 
 on:

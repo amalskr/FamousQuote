@@ -85,24 +85,24 @@ flowchart LR
 | Workflow | Runs on | What it does |
 |---|---|---|
 | **CI** (`ci.yml`) | Every pull request, every push to `development` | Unit tests and a debug build. Its `build` job is the required check for `main`. |
-| **Release** (`release.yml`) | Push to `main` (after a merge), or by hand | Waits for approval, builds a signed release APK, verifies the signature and publishes a GitHub Release with the APK attached. |
+| **Release** (`release.yml`) | Push to `main` (after a merge), or by hand | Builds a signed release APK, verifies the signature and publishes a GitHub Release with the APK attached. |
 
 ### Release
 
 1. Merge the pull request `development` → `main` (CI must be green).
-2. The Release workflow starts and waits on the **`production`** environment. Only `amalskr` can approve it (Actions → the run → **Review deployments** → **Approve**). Only protected branches (`main`) can deploy.
+2. The Release workflow starts automatically. No approval is needed: the `main` branch rules are the gate.
 3. The workflow sets the version automatically, builds and signs the APK, and publishes it under **Releases** as `famous-quote-v<version>.apk` with generated release notes.
 
 **Versioning:** `versionCode` is the workflow run number and `versionName` is `1.0.<run number>` (tag `v1.0.<run number>`). CI passes them as Gradle properties (`-PversionCode`, `-PversionName`); local builds use `1` / `1.0`. To start a new minor or major line, change `BASE_VERSION` in `release.yml`.
 
-**Signing:** the production keystore is not in Git (`*.jks` and `*.keystore` are ignored). It is stored as secrets on the `production` environment (`RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`), so only an approved release job can read it. `app/build.gradle.kts` reads the key from environment variables; without them a local `assembleRelease` builds an unsigned APK. The keystore and its password must be backed up outside the repo: without them no update can be signed.
+**Signing:** the production keystore is not in Git (`*.jks` and `*.keystore` are ignored). It is stored as secrets on the `production` environment (`RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`), and only jobs running on protected branches (`main`) can read it. `app/build.gradle.kts` reads the key from environment variables; without them a local `assembleRelease` builds an unsigned APK. The keystore and its password must be backed up outside the repo: without them no update can be signed.
 
 ### Next: planned CI/CD (not implemented yet)
 
 > **Planned, not implemented.** Today the only release is the signed APK on GitHub Releases described above.
 
 1. **Firebase App Distribution:** a push to `development` (after merging a feature branch) will upload a test build to Firebase App Distribution for testers.
-2. **Google Play internal testing:** a push to `main` (after merging `development`) will upload a signed production App Bundle to the Play Store internal track, after approval.
+2. **Google Play internal testing:** a push to `main` (after merging `development`) will upload a signed production App Bundle to the Play Store internal track.
 
 What's needed:
 - A Firebase project and a Google Play Console app, each with a service account key stored as a GitHub secret.
