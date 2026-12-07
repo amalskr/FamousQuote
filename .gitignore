@@ -18,3 +18,7 @@ local.properties
 /.idea/deviceManager.xml
 /.idea/.name
 /.idea/kotlinc.xml
+
+# Signing keys never go into Git
+*.jks
+*.keystore
