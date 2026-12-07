@@ -10,12 +10,14 @@
     <string name="settings_mode_multiple_choice">Multiple choice</string>
     <string name="settings_mode_binary_hint">Yes or No: is this the right author?</string>
     <string name="settings_mode_multiple_choice_hint">Pick the right author from three.</string>
-    <string name="login_title">Login</string>
+    <string name="login_tagline">Guess who said it.</string>
     <string name="login_username_hint">Username</string>
     <string name="login_password_hint">Password</string>
     <string name="login_username_error">Please enter your username</string>
     <string name="login_password_error">Please enter your password</string>
-    <string name="login_button">Login</string>
+    <string name="login_button">Log in</string>
+    <string name="login_show_password">Show password</string>
+    <string name="login_hide_password">Hide password</string>
     <string name="login_error_no_connection">No internet connection. Please try again.</string>
     <string name="login_error_wrong_credentials">Wrong username or password</string>
     <string name="login_error_server">Something went wrong on our side. Please try again.</string>
