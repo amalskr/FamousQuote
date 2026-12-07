@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Wallpaper based colors, same tones the Compose dynamic dark scheme uses -->
+    <color name="app_background">@android:color/system_neutral1_900</color>
+    <color name="splash_icon_background">@android:color/system_accent1_700</color>
+</resources>

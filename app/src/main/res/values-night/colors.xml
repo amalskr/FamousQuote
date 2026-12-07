@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fallback for Android 8 to 11 (no dynamic color), matches the Compose dark scheme -->
+    <color name="app_background">#FF1C1B1F</color>
+    <color name="splash_icon_background">#FF4F378B</color>
+</resources>
