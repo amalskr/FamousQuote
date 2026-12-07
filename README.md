@@ -97,25 +97,17 @@ flowchart LR
 
 **Signing:** the production keystore is not in Git (`*.jks` and `*.keystore` are ignored). It is stored as secrets on the `production` environment (`RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`), so only an approved release job can read it. `app/build.gradle.kts` reads the key from environment variables; without them a local `assembleRelease` builds an unsigned APK. The keystore and its password must be backed up outside the repo: without them no update can be signed.
 
-### Next: planned CI/CD
+### Next: planned CI/CD (not implemented yet)
 
-The next step moves releases to the usual Android channels:
+> **Planned, not implemented.** Today the only release is the signed APK on GitHub Releases described above.
 
-```mermaid
-flowchart LR
-    F[feature branch] -->|merge + push| D[development]
-    D -->|auto| FAD[Test build → Firebase App Distribution]
-    D -->|pull request| M[main]
-    M -->|approve| P[Production build → Google Play internal testing]
-```
+1. **Firebase App Distribution:** a push to `development` (after merging a feature branch) will upload a test build to Firebase App Distribution for testers.
+2. **Google Play internal testing:** a push to `main` (after merging `development`) will upload a signed production App Bundle to the Play Store internal track, after approval.
 
-1. **Feature branch → `development` (push): test build to Firebase App Distribution.**
-   - Build a debug or staging APK and upload it to Firebase App Distribution for the testers group, with the commit messages as release notes.
-   - Needs: a Firebase project with the Android app added, a service account with the *Firebase App Distribution Admin* role, and secrets for the Firebase app ID and the service account key.
-2. **`development` → `main` (push): production build to the Google Play internal testing track.**
-   - Build a signed release **App Bundle** (`bundleRelease`, `.aab`) instead of an APK and upload it to the **internal** track, keeping the `production` approval step.
-   - Needs: a Google Play Console app, Play App Signing enabled (the current keystore becomes the upload key), the first bundle uploaded by hand in Play Console, and a Google Cloud service account with release permissions in Play Console, stored as a secret.
-   - `versionCode` must always go up across all tracks, so both workflows will share one version source.
+What's needed:
+- A Firebase project and a Google Play Console app, each with a service account key stored as a GitHub secret.
+- Play App Signing enabled, with the current keystore as the upload key and the first bundle uploaded by hand.
+- One shared version source, because `versionCode` must always go up across all tracks.
 
 ## Requirements coverage
 
