@@ -44,6 +44,7 @@ There is no real backend. A mock API runs inside the real network stack, so the 
 
 - [Screenshots](#screenshots)
 - [Build and run](#build-and-run)
+- [CI/CD](#cicd)
 - [Requirements coverage](#requirements-coverage)
 - [Architecture](#architecture)
 - [Key decisions](#key-decisions)
@@ -60,6 +61,61 @@ There is no real backend. A mock API runs inside the real network stack, so the 
 ```
 
 Debug builds include two testing tools (see [How to test](#how-to-test)). Release builds do not contain them.
+
+## CI/CD
+
+GitHub Actions builds, tests and releases the app. Workflows live in `.github/workflows`.
+
+### Branch flow
+
+```mermaid
+flowchart LR
+    F[feature branch] -->|merge + push| D[development]
+    D -->|pull request| M[main]
+    D -.-> CI[CI: unit tests + debug build]
+    M -.-> R[Release: signed APK on GitHub Releases]
+```
+
+- **Feature branches** (`feat/*`, `fix/*`, `ci/*`) are merged into `development`.
+- **`development` → `main`** only through a pull request.
+- **`main` is locked:** pull request required, the CI `build` check must pass and the branch must be up to date, comments must be resolved, no force pushes or deletion. The rules apply to admins too, so only the repo owner (`amalskr`) can merge, and only through a pull request.
+
+### Workflows
+
+| Workflow | Runs on | What it does |
+|---|---|---|
+| **CI** (`ci.yml`) | Every pull request, every push to `development` | Unit tests and a debug build. Its `build` job is the required check for `main`. |
+| **Release** (`release.yml`) | Push to `main` (after a merge), or by hand | Waits for approval, builds a signed release APK, verifies the signature and publishes a GitHub Release with the APK attached. |
+
+### Release
+
+1. Merge the pull request `development` → `main` (CI must be green).
+2. The Release workflow starts and waits on the **`production`** environment. Only `amalskr` can approve it (Actions → the run → **Review deployments** → **Approve**). Only protected branches (`main`) can deploy.
+3. The workflow sets the version automatically, builds and signs the APK, and publishes it under **Releases** as `famous-quote-v<version>.apk` with generated release notes.
+
+**Versioning:** `versionCode` is the workflow run number and `versionName` is `1.0.<run number>` (tag `v1.0.<run number>`). CI passes them as Gradle properties (`-PversionCode`, `-PversionName`); local builds use `1` / `1.0`. To start a new minor or major line, change `BASE_VERSION` in `release.yml`.
+
+**Signing:** the production keystore is not in Git (`*.jks` and `*.keystore` are ignored). It is stored as secrets on the `production` environment (`RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`), so only an approved release job can read it. `app/build.gradle.kts` reads the key from environment variables; without them a local `assembleRelease` builds an unsigned APK. The keystore and its password must be backed up outside the repo: without them no update can be signed.
+
+### Next: planned CI/CD
+
+The next step moves releases to the usual Android channels:
+
+```mermaid
+flowchart LR
+    F[feature branch] -->|merge + push| D[development]
+    D -->|auto| FAD[Test build → Firebase App Distribution]
+    D -->|pull request| M[main]
+    M -->|approve| P[Production build → Google Play internal testing]
+```
+
+1. **Feature branch → `development` (push): test build to Firebase App Distribution.**
+   - Build a debug or staging APK and upload it to Firebase App Distribution for the testers group, with the commit messages as release notes.
+   - Needs: a Firebase project with the Android app added, a service account with the *Firebase App Distribution Admin* role, and secrets for the Firebase app ID and the service account key.
+2. **`development` → `main` (push): production build to the Google Play internal testing track.**
+   - Build a signed release **App Bundle** (`bundleRelease`, `.aab`) instead of an APK and upload it to the **internal** track, keeping the `production` approval step.
+   - Needs: a Google Play Console app, Play App Signing enabled (the current keystore becomes the upload key), the first bundle uploaded by hand in Play Console, and a Google Cloud service account with release permissions in Play Console, stored as a secret.
+   - `versionCode` must always go up across all tracks, so both workflows will share one version source.
 
 ## Requirements coverage
 
