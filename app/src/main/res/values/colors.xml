@@ -2,5 +2,5 @@
 <resources>
     <!-- Fallback for Android 8 to 11 (no dynamic color), matches the Compose light scheme -->
     <color name="app_background">#FFFFFBFE</color>
-    <color name="splash_icon_background">#FF6650A4</color>
+    <color name="splash_icon_background">#FFEADDFF</color>
 </resources>
